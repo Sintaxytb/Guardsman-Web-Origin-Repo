@@ -11,6 +11,11 @@
 
 ## Installation
 
+Choose one of the two:
+
+- [With Docker](#with-docker), which installs everything, database included.
+- [Manually](#dependency-installation), on a Debian or Ubuntu server.
+
 Last edited by **Jaiden** 10 months ago.
 
 Special thanks to the **Pterodactyl Project** for their in-depth installation instructions, which were utilized in this guide.
@@ -38,6 +43,29 @@ Special thanks to the **Pterodactyl Project** for their in-depth installation in
 > 
 > *Thank you to the community for your continued support of the Guardsman project.*
 
+
+---
+
+### With Docker
+
+1. Clone the repository and create its configuration file:
+   ```bash
+   git clone https://github.com/Sintaxytb/Guardsman-Web-Origin-Repo guardsman-web
+   cd guardsman-web
+   cp .env.example .env
+   echo "base64:$(openssl rand -base64 32)"
+   ```
+
+2. In `.env`, set `APP_KEY` to the value the last command printed, `APP_URL` to the address of the panel, such as `http://localhost:8000`, and `DB_PASSWORD` to a password of your choice. Compose creates the database from these values. Fill in the [other settings](#configuration) you need.
+
+3. Start the panel, then create the first role and user:
+   ```bash
+   docker compose up -d --build
+   docker compose exec -u www-data panel php artisan g:role:make
+   docker compose exec -u www-data panel php artisan g:user:make
+   ```
+
+The panel answers on port 8000, or on `APP_PORT`. The scheduled tasks run in the same container. After changing a `VITE_*` value, build again with `docker compose up -d --build`.
 
 ---
 
@@ -72,74 +100,98 @@ Guardsman Web requires several system dependencies and programs to function prop
 
 ---
 
-### Project Installation
+### Database Creation
 
-To install Guardsman Web on your system, follow these steps:
+Guardsman Web requires MariaDB: MySQL refuses the default values of the schema. Open a prompt as an administrator with `sudo mariadb`, then run the following with a password of your own:
 
-1. Clone the Guardsman Web repository:
-   ```bash
-   git clone https://github.com/Sintaxytb/Guardsman-Web-Origin-Repo
-   ```
-
- 1.2 Go in the cloned repo.
-```bash
-cd guardsman-web
+```sql
+CREATE DATABASE guardsman CHARACTER SET utf8mb4;
+CREATE USER 'guardsman'@'localhost' IDENTIFIED BY 'change-me';
+GRANT ALL PRIVILEGES ON guardsman.* TO 'guardsman'@'localhost';
 ```
 
- 2. Install Composer dependencies:
+---
+
+### Project Installation
+
+Building the panel requires Node.js 20.19 or later (`node -v`). If your distribution ships an older one, install it from [nodejs.org](https://nodejs.org/en/download).
+
+1. Clone the repository in `/opt/guardsman-web`, the directory the rest of this guide uses:
    ```bash
- sudo composer install
+   sudo git clone https://github.com/Sintaxytb/Guardsman-Web-Origin-Repo /opt/guardsman-web
+   sudo chown -R $USER /opt/guardsman-web
+   cd /opt/guardsman-web
    ```
 
-3. Install NPM dependencies using your preferred package manager:
+2. Install the PHP dependencies, then create the configuration file and its application key:
    ```bash
-   sudo npm install --legacy-peer-deps #For npm install to not have conflict dependecies, due to an update
+   composer install --no-dev
+   cp .env.example .env
+   php artisan key:generate
    ```
 
-4. Generate an application key:
+3. Fill in `.env`, as described [below](#configuration).
+
+4. Create the tables:
    ```bash
-   sudo php artisan key:generate
+   php artisan migrate
    ```
+
+5. Build the panel. Build it again after changing a `VITE_*` value, because these are written in the pages:
+   ```bash
+   npm ci
+   npm run build
+   ```
+
+6. Let the web server write its files:
+   ```bash
+   sudo chown -R www-data:www-data storage bootstrap/cache public
+   ```
+
+---
+
+### Configuration
+
+| Setting | Use |
+| --- | --- |
+| `APP_URL` | Address of the panel, without a final `/`. Links use HTTPS when it starts with `https://`. |
+| `DB_*` | The database, user and password created above. |
+| `GUARDSMAN_DISCORD_TOKEN` | Secret shared with the Discord bot, which sends it as `GUARDSMAN_API_TOKEN`. |
+| `GUARDSMAN_MASTER_GAME_KEY` | Secret the game servers send when they start. |
+| `VITE_DISCORD_OAUTH_CLIENT_ID`, `DISCORD_OAUTH_CLIENT_SECRET` | Login with Discord. The redirect URL is `APP_URL` followed by `/api/user/login/discord`. |
+| `VITE_ROBLOX_OAUTH_CLIENT_ID`, `ROBLOX_OAUTH_CLIENT_SECRET` | Login with ROBLOX. The redirect URL is `APP_URL` followed by `/api/user/login/roblox`. |
+| `GUARDSMAN_PUBLISHING_PLACES`, `GUARDSMAN_PUBLISHING_KEYS` | Universes to notify of punishments, and their Open Cloud keys. |
+| `ROBLOX_USER_COOKIE` | Account used to check that a game belongs to its group. Use a dedicated account. |
+
+Generate the two secrets with `openssl rand -hex 32`. While one is empty, its API refuses every request.
+
+The panel has no form yet to whitelist a game, so add its place id to the group in the database:
+
+```sql
+UPDATE `groups` SET games = '[123456789]' WHERE group_id = 1234;
+```
 
 ---
 
 ### Crontab Configuration
 
-To enable automated tasks such as auto-punishment expiry, data backups, and statistics, you need to set up a crontab entry that runs the scheduled tasks every minute.
+The scheduled tasks expire punishments, save rollback points and update the statistics.
 
-1. Open the crontab editor:
+1. Open the crontab of the web server user:
    ```bash
-   sudo crontab -e
+   sudo crontab -u www-data -e
    ```
-   If prompted, select an editor (e.g., GNU nano).
 
 2. Add the following entry to the bottom of the file:
    ```bash
    * * * * * php /opt/guardsman-web/artisan schedule:run >> /dev/null 2>&1
    ```
 
-   > **Note**: To customize the interval, use [Crontab Guru](https://crontab.guru/).
-
 ---
 
-### Configuration
-
-1. Copy the `.env.example` file to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-
-2. Edit the `.env` file to configure your environment variables. **Guardsman Web requires a working MySQL or MariaDB installation.**
-
-3. After configuring the `DB_*` values, run the database migrations:
-   ```bash
-   sudo php artisan migrate
-   ```
-
----
 ### Web-Server install:
 
-Without SSL:
+Without SSL, in `/etc/nginx/sites-enabled/guardsman.conf`:
 
 ````bash
 server {
@@ -272,16 +324,32 @@ server {
 After completing the installation, you need to create a user with **super admin** privileges:
 1. Run the following command:
    ```bash
-   sudo php artisan g:role:make
+   php artisan g:role:make
    ```
 
+   Give it a high position, such as `100`, and select every permission by listing their numbers: `0,1,2,3`…
 
 2. Run the following command:
    ```bash
-   sudo php artisan g:user:make
+   php artisan g:user:make
    ```
 
 3. Follow the prompts to enter the user's information.
+
+---
+
+### Development
+
+```bash
+composer install && npm ci
+php artisan serve   # and, in another terminal: npm run dev
+```
+
+The tests need an empty MariaDB database named `guardsman_test`, which the user in `.env` can access. They erase its content:
+
+```bash
+php artisan test
+```
 
 ---
 

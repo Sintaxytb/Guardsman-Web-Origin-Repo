@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\URL;
 
 /*
 |--------------------------------------------------------------------------
@@ -15,9 +14,5 @@ use Illuminate\Support\Facades\URL;
 */
 
 Route::get('{any?}', function () {
-    if (strtolower(env("APP_ENV")) != "local") {
-        URL::forceScheme("https");
-    }
-
     return view('application');
 })->where('any', '.*');

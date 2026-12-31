@@ -2,7 +2,7 @@
 import { requiredValidator } from "@/@core/utils/validators";
 import defineAbilities from "@/plugins/casl/ability";
 import axios from "@axios";
-import { VDataTable } from "vuetify/lib/labs/components.mjs";
+import { VDataTable } from "vuetify/components";
 
 interface APIKey
 {
@@ -141,7 +141,7 @@ export default defineComponent({
 
         const scopes = this.createAPIScopes;
 
-        if (Object.values(scopes).length == 0) {
+        if (!Object.values(scopes).some(enabled => enabled)) {
           return this.showToast("error", "You must select at least one API scope!");
         }
 

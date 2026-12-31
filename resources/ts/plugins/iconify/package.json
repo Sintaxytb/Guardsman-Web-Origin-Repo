@@ -1,4 +1,5 @@
 {
   "name": "iconify-plugin",
-  "description": "This is dummy file to allow running build-icons scripts even with \"type\": \"module\" in root package.json file"
+  "description": "Marks the build-icons script as an ES module: @iconify/tools cannot be loaded with require()",
+  "type": "module"
 }

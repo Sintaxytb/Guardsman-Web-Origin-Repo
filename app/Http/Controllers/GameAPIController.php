@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\RobloxMessaging;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Imskyyc\RbxcloudPhp\MessagingService;
 
 class GameAPIController extends Controller
 {
     public function serverStarted(Request $request, String $jobId)
     {
-        $masterToken = $request->header("Authorization");
-        if ($masterToken != env("GUARDSMAN_MASTER_GAME_KEY")) {
+        $masterKey = (string) config("guardsman.game_key");
+        if ($masterKey === "" || !hash_equals($masterKey, (string) $request->header("Authorization"))) {
             return response([
                 "success" => false,
                 "message" => "EBADTOKEN"
@@ -73,7 +73,7 @@ class GameAPIController extends Controller
             ], 401);
         }
 
-        return app('App\Http\Controllers\StoredUsersController')->getUser($request, $identifier);
+        return app('App\Http\Controllers\StoredUsersController')->getUserByRobloxId($identifier);
     }
 
     public function createPlayer(Request $request, String $jobId, String $identifier)
@@ -121,7 +121,7 @@ class GameAPIController extends Controller
             $identifier
         ]);
 
-        return app('App\Http\Controllers\StoredUsersController')->getUser($request, $identifier);
+        return app('App\Http\Controllers\StoredUsersController')->getUserByRobloxId($identifier);
     }
 
     public function submitHash(Request $request, String $jobId, String $identifier)
@@ -144,7 +144,7 @@ class GameAPIController extends Controller
             ], 401);
         }
 
-        $user = app('App\Http\Controllers\StoredUsersController')->getUser($request, $identifier);
+        $user = app('App\Http\Controllers\StoredUsersController')->getUserByRobloxId($identifier);
         $hash = $request->input("hash");
         $accountName = $request->input("account_name");
 
@@ -187,10 +187,16 @@ class GameAPIController extends Controller
 
         $usernames = join(", ", $knownUsernames);
 
-        $dataUrl = env("GUARDSMAN_ALT_WEBHOOK");
+        $dataUrl = config("guardsman.alt_webhook");
         $json_data = json_encode([
             "content" => "A new hash was submitted: `$hash`\nAssociated accounts: $usernames"
         ]);
+
+        if (empty($dataUrl)) {
+            return response([
+                "success" => true
+            ]);
+        }
 
         $ch = curl_init($dataUrl);
         curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-type: application/json'));
@@ -213,31 +219,16 @@ class GameAPIController extends Controller
     public function remoteExecute(Request $request, String $jobId)
     {
         $authUser = $request->user();
-        $user = app('App\Http\Controllers\StoredUsersController')->getUser($request, $authUser->id);
-
-        if (!in_array("development:remote-execute", $user->permissions)) {
-            return response([
-                "success" => false,
-                "status" => "ENOPERMS"
-            ]);
-        }
 
         // message to roblox
         $code = $request->input("code");
         $allowedServices = $request->input("allowedServices");
-        $publishingKeys = json_decode(env("GUARDSMAN_PUBLISHING_KEYS"));
-        $publishingPlaces = json_decode(env("GUARDSMAN_PUBLISHING_PLACES"));
-
-        foreach ($publishingPlaces as $index => $universeId) {
-            $key = $publishingKeys[$index];
-
-            MessagingService::publishMessage($universeId, "guardsmanapidata", $key, json_encode(array(
-                "RemoteExecute",
-                $jobId,
-                $code,
-                $allowedServices
-            )));
-        }
+        RobloxMessaging::publish([
+            "RemoteExecute",
+            $jobId,
+            $code,
+            $allowedServices
+        ]);
 
         return response([
             "success" => true
@@ -247,31 +238,16 @@ class GameAPIController extends Controller
     public function closeServer(Request $request, String $jobId)
     {
         $authUser = $request->user();
-        $user = app('App\Http\Controllers\StoredUsersController')->getUser($request, $authUser->id);
-
-        if (!in_array("development:remote-execute", $user->permissions)) {
-            return response([
-                "success" => false,
-                "status" => "ENOPERMS"
-            ]);
-        }
 
         // message to roblox
         $reason = $request->input("reason");
 
-        $publishingKeys = json_decode(env("GUARDSMAN_PUBLISHING_KEYS"));
-        $publishingPlaces = json_decode(env("GUARDSMAN_PUBLISHING_PLACES"));
-
-        foreach ($publishingPlaces as $index => $universeId) {
-            $key = $publishingKeys[$index];
-
-            MessagingService::publishMessage($universeId, "guardsmanapidata", $key, json_encode(array(
-                "CloseServer",
-                $jobId,
-                $reason,
-                $authUser->username
-            )));
-        }
+        RobloxMessaging::publish([
+            "CloseServer",
+            $jobId,
+            $reason,
+            $authUser->username
+        ]);
 
         return response([
             "success" => true
@@ -300,30 +276,20 @@ class GameAPIController extends Controller
         }
 
         $body = json_decode($request->getContent());
-        $players = $body->players;
-
-        if (!isset($players)) {
-            $players = array();
-        }
-
-        $publishingKeys = json_decode(env("GUARDSMAN_PUBLISHING_KEYS"));
-        $publishingPlaces = json_decode(env("GUARDSMAN_PUBLISHING_PLACES"));
+        $players = $body->players ?? [];
 
         foreach ($players as $player) {
-            $userData = app('App\Http\Controllers\StoredUsersController')->getUser($request, $player->roblox_id);
+            $userData = app('App\Http\Controllers\StoredUsersController')->getUserByRobloxId($player->roblox_id);
 
-            foreach ($userData->punishments as $punishment) {
+            // players join before the game has registered them
+            foreach ($userData->punishments ?? [] as $punishment) {
                 if ($punishment->active == 1) {
-                    foreach ($publishingPlaces as $index => $universeId) {
-                        $key = $publishingKeys[$index];
-
-                        MessagingService::publishMessage($universeId, "guardsmanapidata", $key, json_encode(array(
-                            "RemovePunishedPlayerFromServer",
-                            "all",
-                            $player->roblox_id,
-                            $punishment
-                        )));
-                    }
+                    RobloxMessaging::publish([
+                        "RemovePunishedPlayerFromServer",
+                        "all",
+                        $player->roblox_id,
+                        $punishment
+                    ]);
 
                     break;
                 }
@@ -403,7 +369,7 @@ class GameAPIController extends Controller
 
         $punishmentType = $request->input("type");
         $punishmentReason = $request->input("reason");
-        $punishmentExpires = strtotime($request->input("expires"));
+        $punishmentExpires = strtotime((string) $request->input("expires"));
         $punishmentEvidence = $request->input("evidence");
         $punishmentModerator = $request->input("moderator");
 
@@ -411,7 +377,9 @@ class GameAPIController extends Controller
             $punishmentExpires = $request->input("expires");
         }
 
-        if (empty($punishmentType) || empty($punishmentReason)) {
+        $unreadableDate = !empty($request->input("expires")) && $punishmentExpires === false;
+
+        if (empty($punishmentType) || empty($punishmentReason) || $unreadableDate) {
             return response([
                 "success" => false,
                 "status" => "EBADFIELDS"
@@ -431,38 +399,10 @@ class GameAPIController extends Controller
     public function messageServer(Request $request, String $jobId, String $topic)
     {
         $authUser = $request->user();
-        $user = app('App\Http\Controllers\StoredUsersController')->getUser($request, $authUser->id);
-
-        if (!in_array("manage:servers", $user->permissions)) {
-            return response([
-                "success" => false,
-                "status" => "ENOPERMS"
-            ]);
-        }
 
         // message to roblox
         $message = $request->input("message");
-        $publishingKeys = json_decode(env("GUARDSMAN_PUBLISHING_KEYS"));
-        $publishingPlaces = json_decode(env("GUARDSMAN_PUBLISHING_PLACES"));
-
-        foreach ($publishingPlaces as $index => $universeId) {
-            $key = $publishingKeys[$index];
-
-            $curlHandle = curl_init();
-
-            curl_setopt($curlHandle, CURLOPT_URL, "https://apis.roblox.com/messaging-service/v1/universes/$universeId/topics/$topic");
-            curl_setopt($curlHandle, CURLOPT_POST, 1);
-            curl_setopt($curlHandle, CURLOPT_HTTPHEADER, array("x-api-key: $key", "Content-Type: application/json"));
-            curl_setopt($curlHandle, CURLOPT_POSTFIELDS, json_encode(array(
-                "message" => $message
-            )));
-
-            curl_setopt($curlHandle, CURLOPT_RETURNTRANSFER, true);
-
-            $response = curl_exec($curlHandle);
-
-            curl_close($curlHandle);
-        }
+        RobloxMessaging::publishRaw($message, $topic);
 
         return response([
             "success" => true
@@ -474,17 +414,17 @@ class GameAPIController extends Controller
         $username =  $request->input("username");
         $userId =  $request->input("user_id");
         $code =  $request->input("code");
-        $details =  $request->input("details");
+        $details =  (array) $request->input("details");
         $action =  $request->input("action");
 
         DB::insert("INSERT INTO `ae_logs`(`user_id`, `code`, `action`, `details`) VALUES(?, ?, ?, ?)", [
             $userId,
             $code,
-            json_encode($details),
-            $action
+            $action,
+            json_encode($details)
         ]);
         
-        $dataUrl = env("GUARDSMAN_EXPLOIT_WEBHOOK");
+        $dataUrl = config("guardsman.exploit_webhook");
         /*
         {
       "type": "rich",
@@ -561,6 +501,12 @@ class GameAPIController extends Controller
                 ]
             ]
         ]);
+
+        if (empty($dataUrl)) {
+            return response([
+                "success" => true
+            ]);
+        }
 
         $ch = curl_init($dataUrl);
         curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-type: application/json'));

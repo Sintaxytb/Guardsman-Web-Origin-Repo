@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\RobloxMessaging;
 use App\Http\Controllers\AuditLogController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Imskyyc\RbxcloudPhp\MessagingService;
 
 class PunishmentsController extends Controller
 {
@@ -61,9 +61,18 @@ class PunishmentsController extends Controller
         return response($punishments);
     }
 
-    public function getPunishmentEvidence(Request $request, String $id)
+    public function getPunishmentEvidence(Request $request, String $user, String $id)
     {
-        return Storage::disk('public')->get('18371104.1.gz');
+        $path = "$id.1.gz";
+
+        if (!preg_match('/^\w+$/', $id) || !Storage::disk('public')->exists($path)) {
+            return response([
+                "success" => false,
+                "status" => "ENOTFOUND"
+            ], 404);
+        }
+
+        return Storage::disk('public')->get($path);
     }
 
     public function updateEvidence(Request $request, String $user, String $id)
@@ -124,13 +133,12 @@ class PunishmentsController extends Controller
         return response($punishments);
     }
 
-    public function punishUser(string $identifier, String $moderator, String $type, String $reason, String $expires, $evidence)
+    public function punishUser(string $identifier, String $moderator, String $type, String $reason, $expires, $evidence)
     {
         $users = DB::select("SELECT * FROM `users` WHERE `id`=? LIMIT 1", [$identifier]);
 
-        if ($expires == 0) {
-            $expires = null;
-        }
+        // without an expiry the punishment is permanent
+        $expires = (int) $expires ?: null;
 
         if (!isset($users[0])) {
             return response([
@@ -154,27 +162,20 @@ class PunishmentsController extends Controller
         AuditLogController::submitLog($moderator, "USER_$type", "USER::$moderator added a $type to USER::$user->id for reason: $reason");
 
         // message to roblox
-        $publishingKeys = json_decode(env("GUARDSMAN_PUBLISHING_KEYS"));
-        $publishingPlaces = json_decode(env("GUARDSMAN_PUBLISHING_PLACES"));
-
-        foreach ($publishingPlaces as $index => $universeId) {
-            $key = $publishingKeys[$index];
-
-            MessagingService::publishMessage($universeId, "guardsmanapidata", $key, json_encode(array(
-                "RemovePunishedPlayerFromServer",
-                "all",
-                $user->roblox_id,
-                array(
-                    "id" => $punishmentId,
-                    "moderator" => $moderator,
-                    "user" => $user->username,
-                    "action" => $type,
-                    "reason" => $reason,
-                    "active" => 1,
-                    "expires" => $expires
-                )
-            )));
-        }
+        RobloxMessaging::publish([
+            "RemovePunishedPlayerFromServer",
+            "all",
+            $user->roblox_id,
+            array(
+                "id" => $punishmentId,
+                "moderator" => $moderator,
+                "user" => $user->username,
+                "action" => $type,
+                "reason" => $reason,
+                "active" => 1,
+                "expires" => $expires
+            )
+        ]);
 
         $punishments = DB::select("SELECT * FROM `punishments` WHERE `user`=?", [$user->id]);
         $moderatorIds = array();
@@ -208,10 +209,12 @@ class PunishmentsController extends Controller
     {
         $punishmentType = $request->input("type");
         $punishmentReason = $request->input("reason");
-        $punishmentExpires = strtotime($request->input("expires"));
+        $punishmentExpires = strtotime((string) $request->input("expires"));
         $punishmentEvidence = $request->input("evidence");
 
-        if (empty($punishmentType) || empty($punishmentReason)) {
+        $unreadableDate = !empty($request->input("expires")) && $punishmentExpires === false;
+
+        if (empty($punishmentType) || empty($punishmentReason) || $unreadableDate) {
             return response([
                 "success" => false,
                 "status" => "EBADFIELDS"

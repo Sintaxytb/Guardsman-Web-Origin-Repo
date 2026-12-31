@@ -8,13 +8,15 @@ meta:
 <script lang="ts">
 import AdminList from "@/views/admin_dashboard/admin-list.vue";
 import CommandLogs from "@/views/admin_dashboard/command-logs.vue";
+import ManageAdmins from "@/views/admin_dashboard/manage-admins.vue";
 import OnlineAdmins from "@/views/admin_dashboard/online-admins.vue";
 
 export default defineComponent({
   components: {
     OnlineAdmins,
     CommandLogs,
-    AdminList
+    AdminList,
+    ManageAdmins
   }
 });
 
@@ -45,6 +47,12 @@ export default defineComponent({
     <VRow>
       <VCol cols="12">
         <AdminList />
+      </VCol>
+    </VRow>
+
+    <VRow>
+      <VCol cols="12">
+        <ManageAdmins />
       </VCol>
     </VRow>
   </div>

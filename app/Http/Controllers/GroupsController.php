@@ -43,7 +43,7 @@ class GroupsController extends Controller
             $userData = DB::select("SELECT * FROM `users` WHERE `id`=?", [$userId]);
             if (!array_key_exists(0, $userData)) continue;
 
-            $group->users[$index] = app('App\Http\Controllers\StoredUsersController')->getUser($request, $userId);
+            $group->users[$index] = app('App\Http\Controllers\StoredUsersController')->getUserById($userId);
         }
 
         return $group;
@@ -105,6 +105,8 @@ class GroupsController extends Controller
         DB::delete("DELETE FROM `groups` WHERE `id`=?", [$id]);
 
         DB::delete("DELETE FROM `group_roles` WHERE `group_id`=?", [$id]);
+
+        DB::delete("DELETE FROM `group_permissions` WHERE `group_id`=?", [$id]);
 
         $usersWithGroups = DB::select('SELECT * FROM `users` WHERE `group_roles` != "{}"');
 
@@ -181,7 +183,7 @@ class GroupsController extends Controller
             }
 
             DB::update("UPDATE `group_roles` SET `members`=? WHERE `id`=?", [
-                json_encode($members),
+                json_encode(array_values($members)),
                 $groupRole->id
             ]);
         }
@@ -223,12 +225,12 @@ class GroupsController extends Controller
 
             if (in_array($groupRole->id, $roles) && !in_array($userId, $members)) {
                 array_push($members, $userId);
-            } else if (!in_array($groupRole->role_name, $roles) && in_array($userId, $members)) {
+            } else if (!in_array($groupRole->id, $roles) && in_array($userId, $members)) {
                 unset($members[array_search($userId, $members)]);
             }
 
             DB::update("UPDATE `group_roles` SET `members`=? WHERE `group_id`=? AND `id`=?", [
-                json_encode($members),
+                json_encode(array_values($members)),
                 $groupId,
                 $groupRole->id
             ]);
@@ -259,15 +261,6 @@ class GroupsController extends Controller
 
     public function createGroupPermission(Request $request, String $groupId)
     {
-        $user = app('App\Http\Controllers\AuthController')->user($request);
-
-        if (!$user->permissions["administrate:manage-permissions"]) {
-            return response([
-                "success" => false,
-                "message" => "ENOPERMS"
-            ], 401);
-        }
-
         $action = $request->input("action");
         $subject = $request->input("subject");
 
@@ -299,15 +292,6 @@ class GroupsController extends Controller
 
     public function createGroupRole(Request $request, String $groupId)
     {
-        $user = app('App\Http\Controllers\AuthController')->user($request);
-
-        if (!$user->permissions["administrate:manage-group"]) {
-            return response([
-                "success" => false,
-                "message" => "ENOPERMS"
-            ], 401);
-        }
-
         $roleName = $request->input("role_name");
         $position = $request->input("position");
         $permissions = $request->input("permissions");
@@ -344,15 +328,6 @@ class GroupsController extends Controller
 
     public function updateGroupRole(Request $request, String $groupId)
     {
-        $user = app('App\Http\Controllers\AuthController')->user($request);
-
-        if (!$user->permissions["administrate:manage-group"]) {
-            return response([
-                "success" => false,
-                "message" => "ENOPERMS"
-            ], 401);
-        }
-
         $roleName = $request->input("role_name");
         $position = $request->input("position");
         $permissions = $request->input("permissions");
@@ -374,11 +349,11 @@ class GroupsController extends Controller
             $permissions = "{}";
         }
 
-        DB::update("UPDATE `group_roles` SET `role_name`=?,`position`=?,`permissions`=? WHERE `group_id`=?;", [
+        DB::update("UPDATE `group_roles` SET `role_name`=?,`position`=?,`permissions`=? WHERE `id`=?;", [
             $roleName,
             $position,
             $permissions,
-            $groupId,
+            $existingRole[0]->id,
         ]);
 
         return response([
@@ -389,15 +364,6 @@ class GroupsController extends Controller
 
     public function deleteGroupRole(Request $request, String $groupId)
     {
-        $user = app('App\Http\Controllers\AuthController')->user($request);
-
-        if (!$user->permissions["administrate:manage-group"]) {
-            return response([
-                "success" => false,
-                "message" => "ENOPERMS"
-            ], 401);
-        }
-
         $roleId = $request->input("role_id");
 
         $existingRole = DB::select("SELECT * FROM `group_roles` WHERE `group_id`=? AND `id`=?", [
@@ -415,15 +381,15 @@ class GroupsController extends Controller
         $roleMembers = json_decode($existingRole[0]->members, true);
         foreach ($roleMembers as $userId) {
             $user = DB::select("SELECT * FROM `users` WHERE `id`=?", [$userId]);
-            if (!array_key_exists(0, $user)) return;
+            if (!array_key_exists(0, $user)) continue;
 
             $groupRoles = json_decode($user[0]->group_roles, true);
-            $userRoles = $groupRoles[$groupId];
+            $userRoles = $groupRoles[$groupId] ?? [];
 
             if (!in_array($roleId, $userRoles)) continue;
             unset($userRoles[array_search($roleId, $userRoles)]);
 
-            $groupRoles[$groupId] = $userRoles;
+            $groupRoles[$groupId] = array_values($userRoles);
 
             DB::update("UPDATE `users` SET `group_roles`=? WHERE `id`=?", [
                 json_encode($groupRoles),
@@ -447,15 +413,6 @@ class GroupsController extends Controller
 
     public function deleteGroupPermission(Request $request, String $groupId)
     {
-        $user = app('App\Http\Controllers\AuthController')->user($request);
-
-        if (!$user->permissions["administrate:manage-permissions"]) {
-            return response([
-                "success" => false,
-                "message" => "ENOPERMS"
-            ], 401);
-        }
-
         $action = $request->input("action");
         $subject = $request->input("subject");
 

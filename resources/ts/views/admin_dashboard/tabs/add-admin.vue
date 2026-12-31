@@ -54,11 +54,19 @@ export default defineComponent({
               password: this.password,
               role: this.role
             })
-            .then(response => {
-              console.log(response);
+            .then(() => {
+              this.$showToast("success", `Successfully created user ${this.username}.`);
+              addUserForm.reset();
             })
-            .catch(response => {
+            .catch(error => {
+              const messages: { [status: string]: string } = {
+                "EBADFIELDS": "The user and Discord ids must be numbers.",
+                "ENOROLE": "That role does not exist.",
+                "ENOPERMS": "You can only give a role below your own.",
+                "EEXISTS": "A user with that username, user id or Discord id already exists."
+              }
 
+              this.$showToast("error", messages[error.response?.data?.status] || error.toString());
             })
             .finally(() => {
               this.loading = false;

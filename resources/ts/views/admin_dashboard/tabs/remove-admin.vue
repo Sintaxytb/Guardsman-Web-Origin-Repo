@@ -43,8 +43,23 @@ export default defineComponent({
   },
 
   methods: {
-    submit() {
+    // The account stays, because the punishments and logs refer to it.
+    async submit() {
+      const removeAdminForm: any = this.$refs.removeAdminForm;
+      const { valid: isValid } = await removeAdminForm.validate();
+      const admin = this.admins.find(admin => admin.username == this.user);
+      if (!isValid || !admin) return;
 
+      try {
+        await axios.patch(`user/${admin.id}`, { data: { ...admin, roles: ["Player"] } });
+        this.$showToast("success", `${admin.username} is no longer an administrator.`);
+        this.admins = this.admins.filter(other => other.id != admin.id);
+        removeAdminForm.reset();
+      } catch (error: any) {
+        this.$showToast("error", error.response?.status == 401
+          ? "You can only remove administrators below your own role."
+          : error.toString());
+      }
     }
   }
 });
@@ -53,7 +68,7 @@ export default defineComponent({
 
 <template>
   <VWindowItem>
-    <VForm @submit.prevent="submit" ref="addUserForm">
+    <VForm @submit.prevent="submit" ref="removeAdminForm">
       <VRow>
         <VCol cols="12">
           <VSelect

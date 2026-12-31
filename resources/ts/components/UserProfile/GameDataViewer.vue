@@ -1,5 +1,5 @@
 <script lang="ts">
-import { VDataTable } from "vuetify/lib/labs/components.mjs";
+import { VDataTable } from "vuetify/components";
 import JSONDataEditor from "./JSONDataEditor.vue";
 
 export default defineComponent({

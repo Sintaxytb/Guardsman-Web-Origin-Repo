@@ -13,20 +13,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
 {
-  private function getGUID()
-  {
-    mt_srand((float)microtime() * 10000); //optional for php 4.2.0 and up.
-    $charid = strtoupper(md5(uniqid(rand(), true)));
-    $hyphen = chr(45); // "-"
-    $uuid = substr($charid, 0, 64);
-    return $uuid;
-  }
-
   public function user(Request $request)
   {
     $user = $request->user();
 
-    return app('App\Http\Controllers\StoredUsersController')->getUser($request, $user->id);
+    return app('App\Http\Controllers\StoredUsersController')->getUserById($user->id);
   }
 
   public function createPassword(Request $request)
@@ -67,8 +58,8 @@ class AuthController extends Controller
     curl_setopt($curlHandle, CURLOPT_POST, 1);
     curl_setopt($curlHandle, CURLOPT_HTTPHEADER, array("Content-Type: application/x-www-form-urlencoded"));
     curl_setopt($curlHandle, CURLOPT_POSTFIELDS, http_build_query(array(
-      "client_id" => env("VITE_ROBLOX_OAUTH_CLIENT_ID"),
-      "client_secret" => env("ROBLOX_OAUTH_CLIENT_SECRET"),
+      "client_id" => config("guardsman.roblox_oauth.client_id"),
+      "client_secret" => config("guardsman.roblox_oauth.client_secret"),
       "grant_type" => "authorization_code",
       "code" => $code,
     )));
@@ -90,8 +81,8 @@ class AuthController extends Controller
     curl_setopt($curlHandle, CURLOPT_POST, 1);
     curl_setopt($curlHandle, CURLOPT_HTTPHEADER, array("Content-Type: application/x-www-form-urlencoded"));
     curl_setopt($curlHandle, CURLOPT_POSTFIELDS, http_build_query(array(
-      "client_id" => env("VITE_ROBLOX_OAUTH_CLIENT_ID"),
-      "client_secret" => env("ROBLOX_OAUTH_CLIENT_SECRET"),
+      "client_id" => config("guardsman.roblox_oauth.client_id"),
+      "client_secret" => config("guardsman.roblox_oauth.client_secret"),
       "token" => $decoded->access_token
     )));
 
@@ -102,9 +93,11 @@ class AuthController extends Controller
     curl_close($curlHandle);
 
     $userData = json_decode($response);
-    $resourceInfo = $userData->resource_infos[0];
-    $owner = $resourceInfo->owner;
-    $ownerId = $owner->id;
+    $ownerId = $userData->resource_infos[0]->owner->id ?? null;
+
+    if ($ownerId == null) {
+      return redirect("/login?status=EBADCODE");
+    }
 
     $user = DB::select("SELECT * FROM `users` WHERE `roblox_id`=?", [$ownerId]);
 
@@ -144,15 +137,15 @@ class AuthController extends Controller
     $code = $request->input("code");
     $isElectron = $request->input("electron");
     $curlHandle = curl_init();
-    $appUrl = env('APP_URL');
-    $electronPort = env('VITE_ELECTRON_AUTH_PORT');
+    $appUrl = config('app.url');
+    $electronPort = config('guardsman.electron_port');
 
     curl_setopt($curlHandle, CURLOPT_URL, "https://discord.com/api/v10/oauth2/token");
     curl_setopt($curlHandle, CURLOPT_POST, 1);
     curl_setopt($curlHandle, CURLOPT_HTTPHEADER, array("Content-Type: application/x-www-form-urlencoded"));
     curl_setopt($curlHandle, CURLOPT_POSTFIELDS, http_build_query(array(
-      "client_id" => env("VITE_DISCORD_OAUTH_CLIENT_ID"),
-      "client_secret" => env("DISCORD_OAUTH_CLIENT_SECRET"),
+      "client_id" => config("guardsman.discord_oauth.client_id"),
+      "client_secret" => config("guardsman.discord_oauth.client_secret"),
       "grant_type" => "authorization_code",
       "code" => $code,
       "redirect_uri" => ($isElectron == true) ? "http://127.0.0.1:" . $electronPort . '/auth-discord' : "$appUrl/api/user/login/discord"
@@ -166,9 +159,7 @@ class AuthController extends Controller
 
     $decoded = json_decode($response);
     if (!isset($decoded->access_token)) {
-      return redirect("/login?status=EBADCODE&decoded=$response&hi=hi");
-
-      return;
+      return redirect("/login?status=EBADCODE");
     }
 
     $tokenType = $decoded->token_type;
@@ -188,7 +179,11 @@ class AuthController extends Controller
 
     curl_close($curlHandle);
     $userData = json_decode($response);
-    $userId = $userData->id;
+    $userId = $userData->id ?? null;
+
+    if ($userId == null) {
+      return redirect("/login?status=EBADCODE");
+    }
 
     $user = DB::select("SELECT * FROM `users` WHERE `discord_id`=?", [$userId]);
 
@@ -292,6 +287,65 @@ class AuthController extends Controller
     ])->withCookie($jwtCookie);
   }
 
+  public function createUser(Request $request)
+  {
+    $user = $request->user();
+    $username = $request->input("username");
+    $robloxId = $request->input("roblox_id");
+    $discordId = $request->input("discord_id");
+    $password = $request->input("password");
+
+    if (empty($username) || !ctype_digit((string) $robloxId) || !ctype_digit((string) $discordId) || empty($password)) {
+      return response([
+        "success" => false,
+        "status" => "EBADFIELDS"
+      ], 400);
+    }
+
+    $role = DB::select("SELECT * FROM `roles` WHERE `name`=?", [$request->input("role")]);
+
+    if (!isset($role[0])) {
+      return response([
+        "success" => false,
+        "status" => "ENOROLE"
+      ], 404);
+    }
+
+    if ($role[0]->position >= $this->user($request)->position) {
+      return response([
+        "success" => false,
+        "status" => "ENOPERMS"
+      ], 403);
+    }
+
+    $existingUser = DB::select("SELECT * FROM `users` WHERE `username`=? OR `roblox_id`=? OR `discord_id`=?", [
+      $username,
+      $robloxId,
+      $discordId
+    ]);
+
+    if (isset($existingUser[0])) {
+      return response([
+        "success" => false,
+        "status" => "EEXISTS"
+      ], 409);
+    }
+
+    DB::insert("INSERT INTO `users`(`username`, `roblox_id`, `discord_id`, `password`, `roles`) VALUES(?, ?, ?, ?, ?)", [
+      $username,
+      $robloxId,
+      $discordId,
+      Hash::make($password),
+      json_encode([$role[0]->name])
+    ]);
+
+    AuditLogController::submitLog($user->id, "USER_CREATE", "$user->username created user $username.");
+
+    return response([
+      "success" => true
+    ]);
+  }
+
   public function deleteUser(Request $request, String $username)
   {
     $user = $request->user();
@@ -308,7 +362,16 @@ class AuthController extends Controller
       ], 400);
     }
 
-    AuditLogController::submitLog($userName, "USER_DELETE", "$userName deleted user $username.");
+    $profiles = app('App\Http\Controllers\StoredUsersController');
+
+    if ($profiles->getUserById($existingUser[0]->id)->position >= $profiles->getUserById($user->id)->position) {
+      return response([
+        "success" => false,
+        "status" => "ENOPERMS"
+      ], 403);
+    }
+
+    AuditLogController::submitLog($user->id, "USER_DELETE", "$userName deleted user $username.");
 
     DB::delete("delete from users where username=?", [
       $username
@@ -377,7 +440,6 @@ class AuthController extends Controller
     $user = $request->user();
     $userName = $user->username;
     $roleName = urldecode($role);
-    $permissions = array();
     $existingRole = DB::select("SELECT * FROM `roles` WHERE `name`=?", [$roleName]);
 
     if (!isset($existingRole[0])) {
@@ -387,30 +449,9 @@ class AuthController extends Controller
       ], 404);
     }
 
-    foreach (json_decode($user->roles) as $name) {
-      $userRole = DB::select("SELECT * FROM `roles` WHERE `name`=?", [$name])[0];
-
-      $rolePermissions = json_decode($userRole->permissions);
-
-      foreach ($rolePermissions as $permission) {
-        if (!in_array($permission, $permissions)) {
-          array_push($permissions, $permission);
-        }
-      }
-    }
-
-    $hasPermission = array_search("administrate:manage-panel", $permissions);
-
-    if (!$hasPermission) {
-      return response([
-        "success" => false,
-        "status" => "ENOPERMS"
-      ], 401);
-    }
-
     DB::delete("DELETE FROM `roles` WHERE `name`=?", [$roleName]);
 
-    AuditLogController::submitLog($userName, "ROLE_DELETE", "$userName deleted role $roleName.");
+    AuditLogController::submitLog($user->id, "ROLE_DELETE", "$userName deleted role $roleName.");
 
     return response([
       "success" => true,
@@ -431,7 +472,7 @@ class AuthController extends Controller
   {
     // validate scopes
     $user = $this->user($request);
-    $scopes = $request->input("scopes");
+    $scopes = array_keys(array_filter((array) $request->input("scopes")));
 
     $scopeMap = [
       "users.read" => "moderate:search",
@@ -440,17 +481,23 @@ class AuthController extends Controller
       "servers.execute" => "development:remote-execute"
     ];
 
-    foreach ($scopeMap as $index => $value) {
-      if (!in_array($index, $scopes)) continue;
-      if (!in_array($value, $user->permissions)) {
+    if (empty($scopes) || array_diff($scopes, array_keys($scopeMap))) {
+      return response([
+        "success" => false,
+        "message" => "EBADFIELDS"
+      ], 400);
+    }
+
+    foreach ($scopes as $scope) {
+      if (!($user->permissions[$scopeMap[$scope]] ?? false)) {
         return response([
           "success" => false,
           "message" => "ENOPERMS"
-        ], 401);
+        ], 403);
       }
     }
 
-    $key = $this->getGUID();
+    $key = bin2hex(random_bytes(32));
 
     $existingKey = DB::select("SELECT * FROM `api_keys` WHERE `user_id`=? AND `name`=?", [
       $user->id,
@@ -468,7 +515,7 @@ class AuthController extends Controller
       $user->id,
       $keyName,
       $key,
-      json_encode(array_keys($scopes))
+      json_encode($scopes)
     ]);
 
     $keys = $this->apiKeys($request);
@@ -513,15 +560,6 @@ class AuthController extends Controller
 
   public function createPermission(Request $request)
   {
-    $user = $this->user($request);
-
-    if (!$user->permissions["administrate:manage-permissions"]) {
-      return response([
-        "success" => false,
-        "message" => "ENOPERMS"
-      ], 401);
-    }
-
     $action = $request->input("action");
     $subject = $request->input("subject");
 
@@ -550,15 +588,6 @@ class AuthController extends Controller
 
   public function deletePermission(Request $request)
   {
-    $user = $this->user($request);
-
-    if (!$user->permissions["administrate:manage-permissions"]) {
-      return response([
-        "success" => false,
-        "message" => "ENOPERMS"
-      ], 401);
-    }
-
     $action = $request->input("action");
     $subject = $request->input("subject");
 
@@ -594,7 +623,7 @@ class AuthController extends Controller
     $groupRoles = $user->group_roles;
 
     foreach ($groups as $group) {
-      if (!array_key_exists($group->id, $groupRoles) && !$user->permissions["override:groups"]) continue;
+      if (!array_key_exists($group->id, $groupRoles) && !($user->permissions["override:groups"] ?? false)) continue;
       array_push($userGroups, $group);
     }
 

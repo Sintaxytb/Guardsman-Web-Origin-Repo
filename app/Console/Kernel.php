@@ -31,6 +31,11 @@ class Kernel extends ConsoleKernel
         // verified user count
         $schedule->call(new VerifiedUserCount)->daily();
 
+        // do not show 0 users until the first midnight of a new installation
+        if (!is_file(StatisticsManager::path())) {
+            $schedule->call(new VerifiedUserCount)->everyMinute();
+        }
+
         // servers & player count
         $schedule->call(new ActiveServerCount)->everyMinute();
 

@@ -26,7 +26,7 @@ use App\Http\Middleware\EnsurePublicAPIHasAuthorization;
 */
 
 // BEGIN AUTH ROUTES \\
-Route::post('user/login/guardsman', [AuthController::class, 'login']);
+Route::post('user/login/guardsman', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 Route::middleware(['web'])->group(function () {
     Route::get('user/login/roblox', [AuthController::class, 'loginRoblox']);
@@ -39,7 +39,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::delete('user/logout', [AuthController::class, 'logout']);
     Route::patch('user/change-password', [AuthController::class, 'changePassword']);
     Route::get('user/api-keys', [AuthController::class, 'apiKeys']);
-    Route::post('user/api-key/{name}', [AuthController::class, 'createAPIKey']);
+    Route::post('user/api-key/{name}', [AuthController::class, 'createAPIKey'])->middleware('permission:development:development');
     Route::delete('user/api-key/{id}', [AuthController::class, 'deleteAPIKey']);
     Route::get('user/groups', [AuthController::class, 'getUserGroups']);
 });
@@ -83,61 +83,62 @@ Route::get('punishments/types', [PunishmentsController::class, 'getPunishmentTyp
 
 // INTERNAL API CALLS
 Route::middleware(['auth:sanctum'])->group(function () {
-    Route::get('servers', [GameAPIController::class, 'getServers']);
-    Route::post('game/{id}/message/{topic}', [GameAPIController::class, 'messageServer']);
-    Route::post('game/{id}/remote-execute', [GameAPIController::class, 'remoteExecute']);
-    Route::post('game/{id}/close-server', [GameAPIController::class, 'closeServer']);
+    Route::get('servers', [GameAPIController::class, 'getServers'])->middleware('permission:manage:servers');
+    Route::post('game/{id}/message/{topic}', [GameAPIController::class, 'messageServer'])->middleware('permission:manage:servers');
+    Route::post('game/{id}/remote-execute', [GameAPIController::class, 'remoteExecute'])->middleware('permission:development:remote-execute');
+    Route::post('game/{id}/close-server', [GameAPIController::class, 'closeServer'])->middleware('permission:development:remote-execute');
 
     Route::get('audits', [AuditLogController::class, 'getAuditLogs']);
     Route::get('audits/by-moderator/{moderator}', [AuditLogController::class, 'getAuditsByModerator']);
 
     Route::get('permissions', [AuthController::class, 'getPermissions']);
-    Route::post('permission', [AuthController::class, 'createPermission']);
-    Route::delete('permission', [AuthController::class, 'deletePermission']);
+    Route::post('permission', [AuthController::class, 'createPermission'])->middleware('permission:administrate:manage-permissions');
+    Route::delete('permission', [AuthController::class, 'deletePermission'])->middleware('permission:administrate:manage-permissions');
     Route::get('roles', [AuthController::class, 'getRoles']);
-    Route::put('roles/{role}', [AuthController::class, 'updateRole']);
-    Route::delete('roles/{role}', [AuthController::class, 'deleteRole']);
+    Route::put('roles/{role}', [AuthController::class, 'updateRole'])->middleware('permission:administrate:manage-panel');
+    Route::delete('roles/{role}', [AuthController::class, 'deleteRole'])->middleware('permission:administrate:manage-panel');
 
     Route::get('thumbnail/{userId}', [StoredUsersController::class, 'getThumbnail']);
-    Route::get('user/{identifier}', [StoredUsersController::class, 'getUser']);
-    Route::get('user/{id}/accounts', [StoredUsersController::class, 'getAccounts']);
-    Route::get('search/{identifier}', [StoredUsersController::class, 'searchUser']);
+    Route::get('user/{identifier}', [StoredUsersController::class, 'getUser'])->middleware('permission:moderate:search');
+    Route::get('user/{id}/accounts', [StoredUsersController::class, 'getAccounts'])->middleware('permission:moderate:search');
+    Route::get('search/{identifier}', [StoredUsersController::class, 'searchUser'])->middleware('permission:moderate:search,administrate:manage-group');
 
-    Route::patch('user/{id}', [StoredUsersController::class, 'updateUser']);
-    Route::post('remote-execute/{jobId}', [GameAPIController::class, 'remoteExecute']);
+    Route::patch('user/{id}', [StoredUsersController::class, 'updateUser'])->middleware('permission:moderate:moderate,administrate:administrate');
+    Route::post('remote-execute/{jobId}', [GameAPIController::class, 'remoteExecute'])->middleware('permission:development:remote-execute');
 
-    Route::get('punishments', [PunishmentsController::class, 'getPunishments']);
-    Route::get('punishments/by-moderator/{moderator}', [PunishmentsController::class, 'getPunishmentsByModerator']);
+    Route::get('punishments', [PunishmentsController::class, 'getPunishments'])->middleware('permission:moderate:search,moderate:moderate');
+    Route::get('punishments/by-moderator/{moderator}', [PunishmentsController::class, 'getPunishmentsByModerator'])->middleware('permission:moderate:moderate,administrate:administrate');
 
-    Route::post('user/{user}/punishment', [PunishmentsController::class, 'punishUserByGuardsmanId']);
-    Route::patch('user/{username}/punishment/{punishmentId}/reinstate', [PunishmentsController::class, 'reinstatePunishment']);
-    Route::get('user/{user}/punishment/{id}/evidence', [PunishmentsController::class, 'getPunishmentEvidence']);
-    Route::patch('user/{user}/punishment/{id}/evidence', [PunishmentsController::class, 'updateEvidence']);
-    Route::delete('user/{username}/punishment/{punishmentId}/disable', [PunishmentsController::class, 'disablePunishment']);
-    Route::delete('user/{username}/punishment/{punishmentId}/full', [PunishmentsController::class, 'deletePunishment']);
+    Route::post('user/{user}/punishment', [PunishmentsController::class, 'punishUserByGuardsmanId'])->middleware('permission:moderate:moderate');
+    Route::patch('user/{username}/punishment/{punishmentId}/reinstate', [PunishmentsController::class, 'reinstatePunishment'])->middleware('permission:moderate:moderate');
+    Route::get('user/{user}/punishment/{id}/evidence', [PunishmentsController::class, 'getPunishmentEvidence'])->middleware('permission:moderate:search,moderate:moderate');
+    Route::patch('user/{user}/punishment/{id}/evidence', [PunishmentsController::class, 'updateEvidence'])->middleware('permission:moderate:moderate');
+    Route::delete('user/{username}/punishment/{punishmentId}/disable', [PunishmentsController::class, 'disablePunishment'])->middleware('permission:moderate:moderate');
+    Route::delete('user/{username}/punishment/{punishmentId}/full', [PunishmentsController::class, 'deletePunishment'])->middleware('permission:moderate:moderate');
 
-    Route::get('administrators', [PanelAdministrationController::class, 'getAdministrators']);
+    Route::get('administrators', [PanelAdministrationController::class, 'getAdministrators'])->middleware('permission:administrate:administrate');
 
     Route::get('shout', [PanelAdministrationController::class, 'getShout']);
-    Route::put('shout', [PanelAdministrationController::class, 'updateShout']);
+    Route::put('shout', [PanelAdministrationController::class, 'updateShout'])->middleware('permission:administrate:manage-panel');
 
-    Route::delete('delete-user/{user}', [AuthController::class, 'deleteUser']);
+    Route::post('create-user', [AuthController::class, 'createUser'])->middleware('permission:administrate:make-user');
+    Route::delete('delete-user/{user}', [AuthController::class, 'deleteUser'])->middleware('permission:administrate:make-user');
 
     // BEGIN GROUPS API ROUTES \\
-    Route::get('group/{id}', [GroupsController::class, 'getGroup']);
-    Route::get('groups', [GroupsController::class, 'getGroups']);
-    Route::post('group/create', [GroupsController::class, 'createGroup']);
-    Route::patch('group/{id}/users', [GroupsController::class, 'updateGroupUsers']);
-    Route::patch('user/{userId}/group/{groupId}/roles', [GroupsController::class, 'updateUserRoles']);
-    Route::delete('group/{id}', [GroupsController::class, 'deleteGroup']);
+    Route::get('group/{id}', [GroupsController::class, 'getGroup'])->middleware('permission:administrate:manage-group');
+    Route::get('groups', [GroupsController::class, 'getGroups'])->middleware('permission:administrate:manage-group');
+    Route::post('group/create', [GroupsController::class, 'createGroup'])->middleware('permission:administrate:manage-group');
+    Route::patch('group/{id}/users', [GroupsController::class, 'updateGroupUsers'])->middleware('permission:administrate:manage-group');
+    Route::patch('user/{userId}/group/{groupId}/roles', [GroupsController::class, 'updateUserRoles'])->middleware('permission:administrate:manage-group');
+    Route::delete('group/{id}', [GroupsController::class, 'deleteGroup'])->middleware('permission:administrate:manage-group');
 
-    Route::post('group/{id}/role', [GroupsController::class, 'createGroupRole']);
-    Route::post('group/{id}/permission', [GroupsController::class, 'createGroupPermission']);
+    Route::post('group/{id}/role', [GroupsController::class, 'createGroupRole'])->middleware('permission:administrate:manage-group');
+    Route::post('group/{id}/permission', [GroupsController::class, 'createGroupPermission'])->middleware('permission:administrate:manage-permissions');
 
-    Route::patch('group/{id}/role', [GroupsController::class, 'updateGroupRole']);
+    Route::patch('group/{id}/role', [GroupsController::class, 'updateGroupRole'])->middleware('permission:administrate:manage-group');
 
-    Route::delete('group/{id}/role', [GroupsController::class, 'deleteGroupRole']);
-    Route::delete('group/{id}/permission', [GroupsController::class, 'deleteGroupPermission']);
+    Route::delete('group/{id}/role', [GroupsController::class, 'deleteGroupRole'])->middleware('permission:administrate:manage-group');
+    Route::delete('group/{id}/permission', [GroupsController::class, 'deleteGroupPermission'])->middleware('permission:administrate:manage-permissions');
 
     // END GROUPS API ROUTES \\
 

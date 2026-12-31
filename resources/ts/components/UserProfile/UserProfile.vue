@@ -1,7 +1,7 @@
 <script lang="ts">
 import axios from "@axios";
 import { requiredValidator } from "@validators";
-import { VDataTable } from "vuetify/lib/labs/components.mjs";
+import { VDataTable } from "vuetify/components";
 import ProfileField from "./ProfileField.vue";
 
 interface IFingerprint {
@@ -234,43 +234,34 @@ export default defineComponent({
           this.punishmentSubmitting = true;
 
           const date = new Date(this.punishmentExpireDate);
-          const expireTime = isNaN(date.getTime()) ? null : Math.floor((date.getTime() || 0) / 1000)
 
           axios.post(`user/${this.user.id}/punishment`, {
             type: this.punishmentTypes.find((type: any) => type.value == this.punishmentSelection).id,
             reason: this.punishmentReason,
             expires: this.punishmentExpireDate != "" ? date : undefined
           })
-          .then(response => {
+          .then(async response => {
             this.user.punishments = response.data.punishments;
 
-            if (this.punishmentEvidence.length > 0) {
-              this.punishmentSubmittingStep = "Uploading evidence...";
+            if (this.punishmentEvidence.length == 0) return;
 
-              const userId = this.user.id;
+            this.punishmentSubmittingStep = "Uploading evidence...";
+
+            const data = await Promise.all(this.punishmentEvidence.map((file: File) => new Promise((resolve, reject) => {
               const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => reject(reader.error);
+              reader.readAsDataURL(file);
+            })));
 
-              // reader.onload = async function () {
-              //   const compressedData = new TextDecoder().decode((await compress(reader.result?.toString(), "gzip")));
-                
-              //   console.log(compressedData);
-
-              //   axios.patch(`user/${userId}/punishment/${response.data.id}/evidence`, {
-              //     data: [reader.result?.toString()]
-              //   })
-              //     .then(response => {
-              //       console.log(response);
-              //     })
-              // }
-
-              reader.readAsText(this.punishmentEvidence[0]);
-            } else {
-              this.punishmentSubmitting = false;
-            }
+            await axios.patch(`user/${this.user.id}/punishment/${response.data.id}/evidence`, { data });
           })
           .catch(error => {
-            this.punishmentSubmitting = false;
             showToast("error", error);
+          })
+          .finally(() => {
+            this.punishmentSubmitting = false;
+            this.punishmentSubmittingStep = "Submitting punishment...";
           })
         };
       })

@@ -2,61 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Http;
 
 class StoredUsersController extends Controller
 {
-    public function redis_test()
-    {
-        try {
-            $redis = Redis::connect('127.0.0.1', 3306);
-            return true;
-        } catch (\Predis\Connection\ConnectionException $e) {
-            return false;
-        }
-    }
-
     public function getThumbnail(Request $request, String $userId)
     {
-        function fetchThumbnail($userId)
-        {
-            $thumbnailData = file_get_contents("https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=$userId&size=110x110&format=Jpeg&isCircular=false");
-            return json_decode($thumbnailData, true);
+        $cached = Cache::get("thumbnail:$userId");
+
+        if ($cached != null) {
+            return $cached;
         }
 
-        $redisEnabled = $this->redis_test();
-
-        if (!$redisEnabled) {
-            return fetchThumbnail($userId);
+        try {
+            $thumbnail = Http::timeout(5)->get("https://thumbnails.roblox.com/v1/users/avatar-headshot", [
+                "userIds" => $userId,
+                "size" => "110x110",
+                "format" => "Jpeg",
+                "isCircular" => "false"
+            ])->throw()->json();
+        } catch (HttpClientException $e) {
+            return response([
+                "success" => false,
+                "message" => "EROBLOX"
+            ], 502);
         }
 
-        $cachedThumbnail = Redis::get("thumbnail:$userId");
-        $ctime = time();
-
-        if (isset($cachedThumbnail)) {
-            $cachedData = json_decode($cachedThumbnail, true);
-
-            if (isset($cachedData["fetch_time"]) && ($ctime < ($cachedData["fetch_time"]) + 3600)) {
-                $cachedData["cached"] = true;
-                return $cachedData;
-            }
-
-            $thumbnailData = fetchThumbnail($userId);
-            $thumbnailData["fetch_time"] = $ctime;
-
-            Redis::set("thumbnail:$userId", json_encode($thumbnailData));
-
-            return $thumbnailData;
-        } else {
-            $thumbnailData = fetchThumbnail($userId);
-            $thumbnailData["fetch_time"] = $ctime;
-
-            Redis::set("thumbnail:$userId", json_encode($thumbnailData));
-
-            return $thumbnailData;
+        // ROBLOX is still rendering a pending thumbnail
+        if (($thumbnail["data"][0]["state"] ?? null) == "Completed") {
+            Cache::put("thumbnail:$userId", $thumbnail, now()->addHour());
         }
+
+        return $thumbnail;
     }
 
     public function searchUser(Request $request, String $identifier)
@@ -93,7 +74,7 @@ class StoredUsersController extends Controller
         $user = app('App\Http\Controllers\AuthController')->user($request);
 
         $userData = (object) $request->input("data");
-        $profile = app('App\Http\Controllers\StoredUsersController')->getUser($request, $id);
+        $profile = $this->getUserById((int) $id);
         $position = 0;
 
         $roles = DB::select("SELECT * FROM `roles`");
@@ -151,12 +132,32 @@ class StoredUsersController extends Controller
         ]);
     }
 
+    /**
+     * Finds a user by any of their identifiers. These overlap: the Guardsman id of one user
+     * can be the username or ROBLOX id of another. Code that knows which one it has must
+     * use getUserById or getUserByRobloxId.
+     */
     public function getUser(Request $request, String $identifier)
     {
-        $users = DB::select("SELECT * FROM `users` WHERE `username`=? OR `roblox_id`=? OR `discord_id`=? OR `id`=? LIMIT 1", [
-            $identifier, $identifier, $identifier, $identifier
-        ]);
+        // `id` is compared as text, because MySQL reads "12abc" as the number 12.
+        $users = DB::select("SELECT * FROM `users` WHERE `username`=? OR `roblox_id`=? OR `discord_id`=? OR CAST(`id` AS CHAR)=?
+            ORDER BY `username`=? DESC, `roblox_id`=? DESC, `discord_id`<=>? DESC LIMIT 1", array_fill(0, 7, $identifier));
 
+        return $this->getProfile($users);
+    }
+
+    public function getUserById(int $id)
+    {
+        return $this->getProfile(DB::select("SELECT * FROM `users` WHERE `id`=?", [$id]));
+    }
+
+    public function getUserByRobloxId(String $robloxId)
+    {
+        return $this->getProfile(DB::select("SELECT * FROM `users` WHERE `roblox_id`=? LIMIT 1", [$robloxId]));
+    }
+
+    private function getProfile(array $users)
+    {
 
         if (isset($users[0])) {
             $user = $users[0];

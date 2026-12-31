@@ -14,7 +14,7 @@ import UsersAndGames from "@/views/group_management/users_and_games.vue";
 import PermissionsList from '@/views/panel_management/permissionsList.vue';
 import axios from "@axios";
 import { minMaxValidator, requiredValidator } from '@validators';
-import { VDataTable } from 'vuetify/lib/labs/components.mjs';
+import { VDataTable } from 'vuetify/components';
 
 interface IPermissionNode {
   action: string
