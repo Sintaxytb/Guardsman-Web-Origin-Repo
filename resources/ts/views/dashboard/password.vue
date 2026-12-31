@@ -29,8 +29,8 @@ export default defineComponent({
             .then(() => {
               this.$router.push({ name: "login", query: { status: "PWCHANGE" } })
             })
-            .catch(() => {
-              this.$router.push({ name: "login", query: { status: "PWCHANGE" } })
+            .catch(error => {
+              this.$showToast("error", error.response?.status == 401 ? "Your current password is incorrect." : error.toString());
             })
           }
         })
