@@ -72,74 +72,98 @@ Guardsman Web requires several system dependencies and programs to function prop
 
 ---
 
-### Project Installation
+### Database Creation
 
-To install Guardsman Web on your system, follow these steps:
+Guardsman Web requires MariaDB: MySQL refuses the default values of the schema. Open a prompt as an administrator with `sudo mariadb`, then run the following with a password of your own:
 
-1. Clone the Guardsman Web repository:
-   ```bash
-   git clone https://github.com/Sintaxytb/Guardsman-Web-Origin-Repo
-   ```
-
- 1.2 Go in the cloned repo.
-```bash
-cd guardsman-web
+```sql
+CREATE DATABASE guardsman CHARACTER SET utf8mb4;
+CREATE USER 'guardsman'@'localhost' IDENTIFIED BY 'change-me';
+GRANT ALL PRIVILEGES ON guardsman.* TO 'guardsman'@'localhost';
 ```
 
- 2. Install Composer dependencies:
+---
+
+### Project Installation
+
+Building the panel requires Node.js 20.19 or later (`node -v`). If your distribution ships an older one, install it from [nodejs.org](https://nodejs.org/en/download).
+
+1. Clone the repository in `/opt/guardsman-web`, the directory the rest of this guide uses:
    ```bash
- sudo composer install
+   sudo git clone https://github.com/Sintaxytb/Guardsman-Web-Origin-Repo /opt/guardsman-web
+   sudo chown -R $USER /opt/guardsman-web
+   cd /opt/guardsman-web
    ```
 
-3. Install NPM dependencies using your preferred package manager:
+2. Install the PHP dependencies, then create the configuration file and its application key:
    ```bash
-   sudo npm ci
+   composer install --no-dev
+   cp .env.example .env
+   php artisan key:generate
    ```
 
-4. Generate an application key:
+3. Fill in `.env`, as described [below](#configuration).
+
+4. Create the tables:
    ```bash
-   sudo php artisan key:generate
+   php artisan migrate
    ```
+
+5. Build the panel. Build it again after changing a `VITE_*` value, because these are written in the pages:
+   ```bash
+   npm ci
+   npm run build
+   ```
+
+6. Let the web server write its files:
+   ```bash
+   sudo chown -R www-data:www-data storage bootstrap/cache public
+   ```
+
+---
+
+### Configuration
+
+| Setting | Use |
+| --- | --- |
+| `APP_URL` | Address of the panel, without a final `/`. Links use HTTPS when it starts with `https://`. |
+| `DB_*` | The database, user and password created above. |
+| `GUARDSMAN_DISCORD_TOKEN` | Secret shared with the Discord bot, which sends it as `GUARDSMAN_API_TOKEN`. |
+| `GUARDSMAN_MASTER_GAME_KEY` | Secret the game servers send when they start. |
+| `VITE_DISCORD_OAUTH_CLIENT_ID`, `DISCORD_OAUTH_CLIENT_SECRET` | Login with Discord. The redirect URL is `APP_URL` followed by `/api/user/login/discord`. |
+| `VITE_ROBLOX_OAUTH_CLIENT_ID`, `ROBLOX_OAUTH_CLIENT_SECRET` | Login with ROBLOX. The redirect URL is `APP_URL` followed by `/api/user/login/roblox`. |
+| `GUARDSMAN_PUBLISHING_PLACES`, `GUARDSMAN_PUBLISHING_KEYS` | Universes to notify of punishments, and their Open Cloud keys. |
+| `ROBLOX_USER_COOKIE` | Account used to check that a game belongs to its group. Use a dedicated account. |
+
+Generate the two secrets with `openssl rand -hex 32`. While one is empty, its API refuses every request.
+
+The panel has no form yet to whitelist a game, so add its place id to the group in the database:
+
+```sql
+UPDATE `groups` SET games = '[123456789]' WHERE group_id = 1234;
+```
 
 ---
 
 ### Crontab Configuration
 
-To enable automated tasks such as auto-punishment expiry, data backups, and statistics, you need to set up a crontab entry that runs the scheduled tasks every minute.
+The scheduled tasks expire punishments, save rollback points and update the statistics.
 
-1. Open the crontab editor:
+1. Open the crontab of the web server user:
    ```bash
-   sudo crontab -e
+   sudo crontab -u www-data -e
    ```
-   If prompted, select an editor (e.g., GNU nano).
 
 2. Add the following entry to the bottom of the file:
    ```bash
    * * * * * php /opt/guardsman-web/artisan schedule:run >> /dev/null 2>&1
    ```
 
-   > **Note**: To customize the interval, use [Crontab Guru](https://crontab.guru/).
-
 ---
 
-### Configuration
-
-1. Copy the `.env.example` file to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-
-2. Edit the `.env` file to configure your environment variables. **Guardsman Web requires a working MySQL or MariaDB installation.**
-
-3. After configuring the `DB_*` values, run the database migrations:
-   ```bash
-   sudo php artisan migrate
-   ```
-
----
 ### Web-Server install:
 
-Without SSL:
+Without SSL, in `/etc/nginx/sites-enabled/guardsman.conf`:
 
 ````bash
 server {
@@ -272,13 +296,14 @@ server {
 After completing the installation, you need to create a user with **super admin** privileges:
 1. Run the following command:
    ```bash
-   sudo php artisan g:role:make
+   php artisan g:role:make
    ```
 
+   Give it a high position, such as `100`, and select every permission by listing their numbers: `0,1,2,3`…
 
 2. Run the following command:
    ```bash
-   sudo php artisan g:user:make
+   php artisan g:user:make
    ```
 
 3. Follow the prompts to enter the user's information.
