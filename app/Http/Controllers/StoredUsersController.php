@@ -2,61 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Http;
 
 class StoredUsersController extends Controller
 {
-    public function redis_test()
-    {
-        try {
-            $redis = Redis::connect('127.0.0.1', 3306);
-            return true;
-        } catch (\Predis\Connection\ConnectionException $e) {
-            return false;
-        }
-    }
-
     public function getThumbnail(Request $request, String $userId)
     {
-        function fetchThumbnail($userId)
-        {
-            $thumbnailData = file_get_contents("https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=$userId&size=110x110&format=Jpeg&isCircular=false");
-            return json_decode($thumbnailData, true);
+        $cached = Cache::get("thumbnail:$userId");
+
+        if ($cached != null) {
+            return $cached;
         }
 
-        $redisEnabled = $this->redis_test();
-
-        if (!$redisEnabled) {
-            return fetchThumbnail($userId);
+        try {
+            $thumbnail = Http::timeout(5)->get("https://thumbnails.roblox.com/v1/users/avatar-headshot", [
+                "userIds" => $userId,
+                "size" => "110x110",
+                "format" => "Jpeg",
+                "isCircular" => "false"
+            ])->throw()->json();
+        } catch (HttpClientException $e) {
+            return response([
+                "success" => false,
+                "message" => "EROBLOX"
+            ], 502);
         }
 
-        $cachedThumbnail = Redis::get("thumbnail:$userId");
-        $ctime = time();
-
-        if (isset($cachedThumbnail)) {
-            $cachedData = json_decode($cachedThumbnail, true);
-
-            if (isset($cachedData["fetch_time"]) && ($ctime < ($cachedData["fetch_time"]) + 3600)) {
-                $cachedData["cached"] = true;
-                return $cachedData;
-            }
-
-            $thumbnailData = fetchThumbnail($userId);
-            $thumbnailData["fetch_time"] = $ctime;
-
-            Redis::set("thumbnail:$userId", json_encode($thumbnailData));
-
-            return $thumbnailData;
-        } else {
-            $thumbnailData = fetchThumbnail($userId);
-            $thumbnailData["fetch_time"] = $ctime;
-
-            Redis::set("thumbnail:$userId", json_encode($thumbnailData));
-
-            return $thumbnailData;
+        // ROBLOX is still rendering a pending thumbnail
+        if (($thumbnail["data"][0]["state"] ?? null) == "Completed") {
+            Cache::put("thumbnail:$userId", $thumbnail, now()->addHour());
         }
+
+        return $thumbnail;
     }
 
     public function searchUser(Request $request, String $identifier)

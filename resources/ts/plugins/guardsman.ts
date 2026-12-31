@@ -8,14 +8,19 @@ export default function (app: App) {
   app.mixin({
     methods: {
       $useAvatar: async (userId: number) => {
-        const thumbnailData = (await axios.get(`thumbnail/${userId}`)).data;
-        
-        if (thumbnailData.data.status == "Pending") {
-          await new Promise((resolve) => setTimeout(resolve, 2000))
-          return globalProperties.$useAvatar(userId);
+        try {
+          const thumbnail = (await axios.get(`thumbnail/${userId}`)).data.data[0];
+
+          if (thumbnail?.state == "Pending") {
+            await new Promise((resolve) => setTimeout(resolve, 2000))
+            return globalProperties.$useAvatar(userId);
+          }
+
+          return thumbnail?.imageUrl ?? "";
+        } catch (error) {
+          // the panel works without the picture
+          return "";
         }
-  
-        return thumbnailData.data[0].imageUrl;
       },
 
       $sleep: async (time: number) => {
