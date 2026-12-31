@@ -71,7 +71,7 @@
         "@tabler/icons": "^2.39.0",
         "@tiptap/extension-character-count": "^2.1.12",
         "@tiptap/extension-placeholder": "^2.1.12",
-        "@tiptap/extension-subscript": "^2.1.12",
+        "@tiptap/extension-subscript": "^3.35.3",
         "@tiptap/extension-superscript": "^2.1.12",
         "@tiptap/extension-underline": "^2.1.12",
         "@types/mapbox-gl": "^2.7.16",
