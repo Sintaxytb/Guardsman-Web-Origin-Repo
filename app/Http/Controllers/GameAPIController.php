@@ -192,6 +192,12 @@ class GameAPIController extends Controller
             "content" => "A new hash was submitted: `$hash`\nAssociated accounts: $usernames"
         ]);
 
+        if (empty($dataUrl)) {
+            return response([
+                "success" => true
+            ]);
+        }
+
         $ch = curl_init($dataUrl);
         curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-type: application/json'));
         curl_setopt($ch, CURLOPT_POST, 1);
@@ -408,14 +414,14 @@ class GameAPIController extends Controller
         $username =  $request->input("username");
         $userId =  $request->input("user_id");
         $code =  $request->input("code");
-        $details =  $request->input("details");
+        $details =  (array) $request->input("details");
         $action =  $request->input("action");
 
         DB::insert("INSERT INTO `ae_logs`(`user_id`, `code`, `action`, `details`) VALUES(?, ?, ?, ?)", [
             $userId,
             $code,
-            json_encode($details),
-            $action
+            $action,
+            json_encode($details)
         ]);
         
         $dataUrl = config("guardsman.exploit_webhook");
@@ -495,6 +501,12 @@ class GameAPIController extends Controller
                 ]
             ]
         ]);
+
+        if (empty($dataUrl)) {
+            return response([
+                "success" => true
+            ]);
+        }
 
         $ch = curl_init($dataUrl);
         curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-type: application/json'));
