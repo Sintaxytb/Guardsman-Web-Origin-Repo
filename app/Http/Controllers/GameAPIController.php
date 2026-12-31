@@ -73,7 +73,7 @@ class GameAPIController extends Controller
             ], 401);
         }
 
-        return app('App\Http\Controllers\StoredUsersController')->getUser($request, $identifier);
+        return app('App\Http\Controllers\StoredUsersController')->getUserByRobloxId($identifier);
     }
 
     public function createPlayer(Request $request, String $jobId, String $identifier)
@@ -121,7 +121,7 @@ class GameAPIController extends Controller
             $identifier
         ]);
 
-        return app('App\Http\Controllers\StoredUsersController')->getUser($request, $identifier);
+        return app('App\Http\Controllers\StoredUsersController')->getUserByRobloxId($identifier);
     }
 
     public function submitHash(Request $request, String $jobId, String $identifier)
@@ -144,7 +144,7 @@ class GameAPIController extends Controller
             ], 401);
         }
 
-        $user = app('App\Http\Controllers\StoredUsersController')->getUser($request, $identifier);
+        $user = app('App\Http\Controllers\StoredUsersController')->getUserByRobloxId($identifier);
         $hash = $request->input("hash");
         $accountName = $request->input("account_name");
 
@@ -213,7 +213,7 @@ class GameAPIController extends Controller
     public function remoteExecute(Request $request, String $jobId)
     {
         $authUser = $request->user();
-        $user = app('App\Http\Controllers\StoredUsersController')->getUser($request, $authUser->id);
+        $user = app('App\Http\Controllers\StoredUsersController')->getUserById($authUser->id);
 
         if (!in_array("development:remote-execute", $user->permissions)) {
             return response([
@@ -247,7 +247,7 @@ class GameAPIController extends Controller
     public function closeServer(Request $request, String $jobId)
     {
         $authUser = $request->user();
-        $user = app('App\Http\Controllers\StoredUsersController')->getUser($request, $authUser->id);
+        $user = app('App\Http\Controllers\StoredUsersController')->getUserById($authUser->id);
 
         if (!in_array("development:remote-execute", $user->permissions)) {
             return response([
@@ -310,7 +310,7 @@ class GameAPIController extends Controller
         $publishingPlaces = config("guardsman.publishing_places");
 
         foreach ($players as $player) {
-            $userData = app('App\Http\Controllers\StoredUsersController')->getUser($request, $player->roblox_id);
+            $userData = app('App\Http\Controllers\StoredUsersController')->getUserByRobloxId($player->roblox_id);
 
             foreach ($userData->punishments as $punishment) {
                 if ($punishment->active == 1) {
@@ -431,7 +431,7 @@ class GameAPIController extends Controller
     public function messageServer(Request $request, String $jobId, String $topic)
     {
         $authUser = $request->user();
-        $user = app('App\Http\Controllers\StoredUsersController')->getUser($request, $authUser->id);
+        $user = app('App\Http\Controllers\StoredUsersController')->getUserById($authUser->id);
 
         if (!in_array("manage:servers", $user->permissions)) {
             return response([

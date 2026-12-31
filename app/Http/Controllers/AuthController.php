@@ -26,7 +26,7 @@ class AuthController extends Controller
   {
     $user = $request->user();
 
-    return app('App\Http\Controllers\StoredUsersController')->getUser($request, $user->id);
+    return app('App\Http\Controllers\StoredUsersController')->getUserById($user->id);
   }
 
   public function createPassword(Request $request)

@@ -43,7 +43,7 @@ class GroupsController extends Controller
             $userData = DB::select("SELECT * FROM `users` WHERE `id`=?", [$userId]);
             if (!array_key_exists(0, $userData)) continue;
 
-            $group->users[$index] = app('App\Http\Controllers\StoredUsersController')->getUser($request, $userId);
+            $group->users[$index] = app('App\Http\Controllers\StoredUsersController')->getUserById($userId);
         }
 
         return $group;

@@ -75,7 +75,7 @@ class DiscordAPIController extends Controller
 
         $user = $users[0];
 
-        return app('App\Http\Controllers\StoredUsersController')->getUser($request, $user->id);
+        return app('App\Http\Controllers\StoredUsersController')->getUserById($user->id);
     }
 
     public function getUserByUsername(Request $request, String $username)
