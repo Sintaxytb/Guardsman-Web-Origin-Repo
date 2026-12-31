@@ -93,9 +93,11 @@ class AuthController extends Controller
     curl_close($curlHandle);
 
     $userData = json_decode($response);
-    $resourceInfo = $userData->resource_infos[0];
-    $owner = $resourceInfo->owner;
-    $ownerId = $owner->id;
+    $ownerId = $userData->resource_infos[0]->owner->id ?? null;
+
+    if ($ownerId == null) {
+      return redirect("/login?status=EBADCODE");
+    }
 
     $user = DB::select("SELECT * FROM `users` WHERE `roblox_id`=?", [$ownerId]);
 
@@ -157,9 +159,7 @@ class AuthController extends Controller
 
     $decoded = json_decode($response);
     if (!isset($decoded->access_token)) {
-      return redirect("/login?status=EBADCODE&decoded=$response&hi=hi");
-
-      return;
+      return redirect("/login?status=EBADCODE");
     }
 
     $tokenType = $decoded->token_type;
@@ -179,7 +179,11 @@ class AuthController extends Controller
 
     curl_close($curlHandle);
     $userData = json_decode($response);
-    $userId = $userData->id;
+    $userId = $userData->id ?? null;
+
+    if ($userId == null) {
+      return redirect("/login?status=EBADCODE");
+    }
 
     $user = DB::select("SELECT * FROM `users` WHERE `discord_id`=?", [$userId]);
 
