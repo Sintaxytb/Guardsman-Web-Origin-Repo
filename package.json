@@ -105,7 +105,7 @@
         "tsx": "^4.20.5",
         "type-fest": "^4.4.0",
         "typescript": "^5.2.2",
-        "unplugin-auto-import": "^0.16.6",
+        "unplugin-auto-import": "^21.1.0",
         "unplugin-vue-components": "^0.25.2",
         "unplugin-vue-router": "^0.7.0",
         "video.js": "^7",
