@@ -141,7 +141,7 @@ export default defineComponent({
 
         const scopes = this.createAPIScopes;
 
-        if (Object.values(scopes).length == 0) {
+        if (!Object.values(scopes).some(enabled => enabled)) {
           return this.showToast("error", "You must select at least one API scope!");
         }
 

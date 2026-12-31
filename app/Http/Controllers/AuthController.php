@@ -13,15 +13,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
 {
-  private function getGUID()
-  {
-    mt_srand((float)microtime() * 10000); //optional for php 4.2.0 and up.
-    $charid = strtoupper(md5(uniqid(rand(), true)));
-    $hyphen = chr(45); // "-"
-    $uuid = substr($charid, 0, 64);
-    return $uuid;
-  }
-
   public function user(Request $request)
   {
     $user = $request->user();
@@ -418,7 +409,7 @@ class AuthController extends Controller
   {
     // validate scopes
     $user = $this->user($request);
-    $scopes = $request->input("scopes");
+    $scopes = array_keys(array_filter((array) $request->input("scopes")));
 
     $scopeMap = [
       "users.read" => "moderate:search",
@@ -427,17 +418,23 @@ class AuthController extends Controller
       "servers.execute" => "development:remote-execute"
     ];
 
-    foreach ($scopeMap as $index => $value) {
-      if (!in_array($index, $scopes)) continue;
-      if (!in_array($value, $user->permissions)) {
+    if (empty($scopes) || array_diff($scopes, array_keys($scopeMap))) {
+      return response([
+        "success" => false,
+        "message" => "EBADFIELDS"
+      ], 400);
+    }
+
+    foreach ($scopes as $scope) {
+      if (!($user->permissions[$scopeMap[$scope]] ?? false)) {
         return response([
           "success" => false,
           "message" => "ENOPERMS"
-        ], 401);
+        ], 403);
       }
     }
 
-    $key = $this->getGUID();
+    $key = bin2hex(random_bytes(32));
 
     $existingKey = DB::select("SELECT * FROM `api_keys` WHERE `user_id`=? AND `name`=?", [
       $user->id,
@@ -455,7 +452,7 @@ class AuthController extends Controller
       $user->id,
       $keyName,
       $key,
-      json_encode(array_keys($scopes))
+      json_encode($scopes)
     ]);
 
     $keys = $this->apiKeys($request);
