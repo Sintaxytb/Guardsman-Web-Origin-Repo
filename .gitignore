@@ -63,3 +63,4 @@ public/mockServiceWorker.js
 # Env files
 .env*
 !.env.example
+/storage/framework/testing

@@ -212,7 +212,7 @@ export default defineComponent({
     deletePunishment(punishment: IPunishment) {
       this.loadingButtons[punishment.id] = true;
 
-      axios.delete(`user/${punishment.user}/punishment/${punishment.id}`)
+      axios.delete(`user/${punishment.user}/punishment/${punishment.id}/disable`)
         .then(this.adminSelected)
         .catch(response => {
 

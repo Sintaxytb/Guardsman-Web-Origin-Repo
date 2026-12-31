@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\RobloxMessaging;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Imskyyc\RbxcloudPhp\MessagingService;
 
 class GameAPIController extends Controller
 {
@@ -217,19 +217,12 @@ class GameAPIController extends Controller
         // message to roblox
         $code = $request->input("code");
         $allowedServices = $request->input("allowedServices");
-        $publishingKeys = config("guardsman.publishing_keys");
-        $publishingPlaces = config("guardsman.publishing_places");
-
-        foreach ($publishingPlaces as $index => $universeId) {
-            $key = $publishingKeys[$index];
-
-            MessagingService::publishMessage($universeId, "guardsmanapidata", $key, json_encode(array(
-                "RemoteExecute",
-                $jobId,
-                $code,
-                $allowedServices
-            )));
-        }
+        RobloxMessaging::publish([
+            "RemoteExecute",
+            $jobId,
+            $code,
+            $allowedServices
+        ]);
 
         return response([
             "success" => true
@@ -243,19 +236,12 @@ class GameAPIController extends Controller
         // message to roblox
         $reason = $request->input("reason");
 
-        $publishingKeys = config("guardsman.publishing_keys");
-        $publishingPlaces = config("guardsman.publishing_places");
-
-        foreach ($publishingPlaces as $index => $universeId) {
-            $key = $publishingKeys[$index];
-
-            MessagingService::publishMessage($universeId, "guardsmanapidata", $key, json_encode(array(
-                "CloseServer",
-                $jobId,
-                $reason,
-                $authUser->username
-            )));
-        }
+        RobloxMessaging::publish([
+            "CloseServer",
+            $jobId,
+            $reason,
+            $authUser->username
+        ]);
 
         return response([
             "success" => true
@@ -284,30 +270,20 @@ class GameAPIController extends Controller
         }
 
         $body = json_decode($request->getContent());
-        $players = $body->players;
-
-        if (!isset($players)) {
-            $players = array();
-        }
-
-        $publishingKeys = config("guardsman.publishing_keys");
-        $publishingPlaces = config("guardsman.publishing_places");
+        $players = $body->players ?? [];
 
         foreach ($players as $player) {
             $userData = app('App\Http\Controllers\StoredUsersController')->getUserByRobloxId($player->roblox_id);
 
-            foreach ($userData->punishments as $punishment) {
+            // players join before the game has registered them
+            foreach ($userData->punishments ?? [] as $punishment) {
                 if ($punishment->active == 1) {
-                    foreach ($publishingPlaces as $index => $universeId) {
-                        $key = $publishingKeys[$index];
-
-                        MessagingService::publishMessage($universeId, "guardsmanapidata", $key, json_encode(array(
-                            "RemovePunishedPlayerFromServer",
-                            "all",
-                            $player->roblox_id,
-                            $punishment
-                        )));
-                    }
+                    RobloxMessaging::publish([
+                        "RemovePunishedPlayerFromServer",
+                        "all",
+                        $player->roblox_id,
+                        $punishment
+                    ]);
 
                     break;
                 }
@@ -387,7 +363,7 @@ class GameAPIController extends Controller
 
         $punishmentType = $request->input("type");
         $punishmentReason = $request->input("reason");
-        $punishmentExpires = strtotime($request->input("expires"));
+        $punishmentExpires = strtotime((string) $request->input("expires"));
         $punishmentEvidence = $request->input("evidence");
         $punishmentModerator = $request->input("moderator");
 
@@ -395,7 +371,9 @@ class GameAPIController extends Controller
             $punishmentExpires = $request->input("expires");
         }
 
-        if (empty($punishmentType) || empty($punishmentReason)) {
+        $unreadableDate = !empty($request->input("expires")) && $punishmentExpires === false;
+
+        if (empty($punishmentType) || empty($punishmentReason) || $unreadableDate) {
             return response([
                 "success" => false,
                 "status" => "EBADFIELDS"
@@ -418,27 +396,7 @@ class GameAPIController extends Controller
 
         // message to roblox
         $message = $request->input("message");
-        $publishingKeys = config("guardsman.publishing_keys");
-        $publishingPlaces = config("guardsman.publishing_places");
-
-        foreach ($publishingPlaces as $index => $universeId) {
-            $key = $publishingKeys[$index];
-
-            $curlHandle = curl_init();
-
-            curl_setopt($curlHandle, CURLOPT_URL, "https://apis.roblox.com/messaging-service/v1/universes/$universeId/topics/$topic");
-            curl_setopt($curlHandle, CURLOPT_POST, 1);
-            curl_setopt($curlHandle, CURLOPT_HTTPHEADER, array("x-api-key: $key", "Content-Type: application/json"));
-            curl_setopt($curlHandle, CURLOPT_POSTFIELDS, json_encode(array(
-                "message" => $message
-            )));
-
-            curl_setopt($curlHandle, CURLOPT_RETURNTRANSFER, true);
-
-            $response = curl_exec($curlHandle);
-
-            curl_close($curlHandle);
-        }
+        RobloxMessaging::publishRaw($message, $topic);
 
         return response([
             "success" => true
