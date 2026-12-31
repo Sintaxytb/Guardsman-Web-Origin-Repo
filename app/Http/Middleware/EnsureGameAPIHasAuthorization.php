@@ -29,7 +29,7 @@ class EnsureGameAPIHasAuthorization
             ], 401);
         }
 
-        $placeDetails = GameService::getPlaceDetails($request->header("Roblox-Id"), env("ROBLOX_USER_COOKIE"));
+        $placeDetails = GameService::getPlaceDetails($request->header("Roblox-Id"), (string) config("guardsman.roblox_cookie"));
         $placeData = $foundPlaces[0];
 
         // verify owner of place id

@@ -16,11 +16,9 @@ class EnsureDiscordAPIHasAuthorization
      */
     public function handle(Request $request, Closure $next)
     {
-        $envKey = env("GUARDSMAN_DISCORD_TOKEN");
+        $token = (string) config("guardsman.discord_token");
 
-        $sentKey = $request->header("Authorization");
-
-        if ($sentKey != $envKey) {
+        if ($token === "" || !hash_equals($token, (string) $request->header("Authorization"))) {
             return response([
                 "success" => false,
                 "message" => "ENOAUTH"

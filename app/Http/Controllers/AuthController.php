@@ -67,8 +67,8 @@ class AuthController extends Controller
     curl_setopt($curlHandle, CURLOPT_POST, 1);
     curl_setopt($curlHandle, CURLOPT_HTTPHEADER, array("Content-Type: application/x-www-form-urlencoded"));
     curl_setopt($curlHandle, CURLOPT_POSTFIELDS, http_build_query(array(
-      "client_id" => env("VITE_ROBLOX_OAUTH_CLIENT_ID"),
-      "client_secret" => env("ROBLOX_OAUTH_CLIENT_SECRET"),
+      "client_id" => config("guardsman.roblox_oauth.client_id"),
+      "client_secret" => config("guardsman.roblox_oauth.client_secret"),
       "grant_type" => "authorization_code",
       "code" => $code,
     )));
@@ -90,8 +90,8 @@ class AuthController extends Controller
     curl_setopt($curlHandle, CURLOPT_POST, 1);
     curl_setopt($curlHandle, CURLOPT_HTTPHEADER, array("Content-Type: application/x-www-form-urlencoded"));
     curl_setopt($curlHandle, CURLOPT_POSTFIELDS, http_build_query(array(
-      "client_id" => env("VITE_ROBLOX_OAUTH_CLIENT_ID"),
-      "client_secret" => env("ROBLOX_OAUTH_CLIENT_SECRET"),
+      "client_id" => config("guardsman.roblox_oauth.client_id"),
+      "client_secret" => config("guardsman.roblox_oauth.client_secret"),
       "token" => $decoded->access_token
     )));
 
@@ -144,15 +144,15 @@ class AuthController extends Controller
     $code = $request->input("code");
     $isElectron = $request->input("electron");
     $curlHandle = curl_init();
-    $appUrl = env('APP_URL');
-    $electronPort = env('VITE_ELECTRON_AUTH_PORT');
+    $appUrl = config('app.url');
+    $electronPort = config('guardsman.electron_port');
 
     curl_setopt($curlHandle, CURLOPT_URL, "https://discord.com/api/v10/oauth2/token");
     curl_setopt($curlHandle, CURLOPT_POST, 1);
     curl_setopt($curlHandle, CURLOPT_HTTPHEADER, array("Content-Type: application/x-www-form-urlencoded"));
     curl_setopt($curlHandle, CURLOPT_POSTFIELDS, http_build_query(array(
-      "client_id" => env("VITE_DISCORD_OAUTH_CLIENT_ID"),
-      "client_secret" => env("DISCORD_OAUTH_CLIENT_SECRET"),
+      "client_id" => config("guardsman.discord_oauth.client_id"),
+      "client_secret" => config("guardsman.discord_oauth.client_secret"),
       "grant_type" => "authorization_code",
       "code" => $code,
       "redirect_uri" => ($isElectron == true) ? "http://127.0.0.1:" . $electronPort . '/auth-discord' : "$appUrl/api/user/login/discord"

@@ -11,8 +11,8 @@ class GameAPIController extends Controller
 {
     public function serverStarted(Request $request, String $jobId)
     {
-        $masterToken = $request->header("Authorization");
-        if ($masterToken != env("GUARDSMAN_MASTER_GAME_KEY")) {
+        $masterKey = (string) config("guardsman.game_key");
+        if ($masterKey === "" || !hash_equals($masterKey, (string) $request->header("Authorization"))) {
             return response([
                 "success" => false,
                 "message" => "EBADTOKEN"
@@ -187,7 +187,7 @@ class GameAPIController extends Controller
 
         $usernames = join(", ", $knownUsernames);
 
-        $dataUrl = env("GUARDSMAN_ALT_WEBHOOK");
+        $dataUrl = config("guardsman.alt_webhook");
         $json_data = json_encode([
             "content" => "A new hash was submitted: `$hash`\nAssociated accounts: $usernames"
         ]);
@@ -225,8 +225,8 @@ class GameAPIController extends Controller
         // message to roblox
         $code = $request->input("code");
         $allowedServices = $request->input("allowedServices");
-        $publishingKeys = json_decode(env("GUARDSMAN_PUBLISHING_KEYS"));
-        $publishingPlaces = json_decode(env("GUARDSMAN_PUBLISHING_PLACES"));
+        $publishingKeys = config("guardsman.publishing_keys");
+        $publishingPlaces = config("guardsman.publishing_places");
 
         foreach ($publishingPlaces as $index => $universeId) {
             $key = $publishingKeys[$index];
@@ -259,8 +259,8 @@ class GameAPIController extends Controller
         // message to roblox
         $reason = $request->input("reason");
 
-        $publishingKeys = json_decode(env("GUARDSMAN_PUBLISHING_KEYS"));
-        $publishingPlaces = json_decode(env("GUARDSMAN_PUBLISHING_PLACES"));
+        $publishingKeys = config("guardsman.publishing_keys");
+        $publishingPlaces = config("guardsman.publishing_places");
 
         foreach ($publishingPlaces as $index => $universeId) {
             $key = $publishingKeys[$index];
@@ -306,8 +306,8 @@ class GameAPIController extends Controller
             $players = array();
         }
 
-        $publishingKeys = json_decode(env("GUARDSMAN_PUBLISHING_KEYS"));
-        $publishingPlaces = json_decode(env("GUARDSMAN_PUBLISHING_PLACES"));
+        $publishingKeys = config("guardsman.publishing_keys");
+        $publishingPlaces = config("guardsman.publishing_places");
 
         foreach ($players as $player) {
             $userData = app('App\Http\Controllers\StoredUsersController')->getUser($request, $player->roblox_id);
@@ -442,8 +442,8 @@ class GameAPIController extends Controller
 
         // message to roblox
         $message = $request->input("message");
-        $publishingKeys = json_decode(env("GUARDSMAN_PUBLISHING_KEYS"));
-        $publishingPlaces = json_decode(env("GUARDSMAN_PUBLISHING_PLACES"));
+        $publishingKeys = config("guardsman.publishing_keys");
+        $publishingPlaces = config("guardsman.publishing_places");
 
         foreach ($publishingPlaces as $index => $universeId) {
             $key = $publishingKeys[$index];
@@ -484,7 +484,7 @@ class GameAPIController extends Controller
             $action
         ]);
         
-        $dataUrl = env("GUARDSMAN_EXPLOIT_WEBHOOK");
+        $dataUrl = config("guardsman.exploit_webhook");
         /*
         {
       "type": "rich",

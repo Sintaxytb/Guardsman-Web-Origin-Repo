@@ -154,8 +154,8 @@ class PunishmentsController extends Controller
         AuditLogController::submitLog($moderator, "USER_$type", "USER::$moderator added a $type to USER::$user->id for reason: $reason");
 
         // message to roblox
-        $publishingKeys = json_decode(env("GUARDSMAN_PUBLISHING_KEYS"));
-        $publishingPlaces = json_decode(env("GUARDSMAN_PUBLISHING_PLACES"));
+        $publishingKeys = config("guardsman.publishing_keys");
+        $publishingPlaces = config("guardsman.publishing_places");
 
         foreach ($publishingPlaces as $index => $universeId) {
             $key = $publishingKeys[$index];
