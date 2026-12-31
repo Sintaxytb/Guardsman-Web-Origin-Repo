@@ -8,6 +8,20 @@ use Tests\TestCase;
 
 class GameApiTest extends TestCase
 {
+    /** @testWith [null]
+     *            [""]
+     *            ["12"]
+     *            ["%"]
+     */
+    public function test_only_a_whitelisted_place_can_connect(?string $placeId): void
+    {
+        DB::table('groups')->insert(['group_name' => 'Group', 'group_id' => 1, 'games' => '[123, {"place_id": 456}]']);
+
+        $this->postJson('/api/game/job', [], array_filter(['Roblox-Id' => $placeId], fn ($id) => $id !== null))
+            ->assertUnauthorized()
+            ->assertJson(['message' => 'ENOAUTH']);
+    }
+
     public function test_a_server_starts_reports_players_and_stops(): void
     {
         $this->withoutMiddleware(EnsureGameAPIHasAuthorization::class);
