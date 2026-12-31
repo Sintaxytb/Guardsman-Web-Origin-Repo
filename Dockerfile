@@ -12,7 +12,7 @@ WORKDIR /app
 COPY . .
 RUN composer install --no-dev --no-interaction --no-scripts --optimize-autoloader --ignore-platform-reqs
 
-FROM php:8.3-apache-bookworm
+FROM php:8.6-apache-bookworm
 # The MySQL client loads the database schema on the first start.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends mariadb-client \
