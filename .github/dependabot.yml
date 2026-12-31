@@ -1,53 +1,50 @@
-# .github/dependabot.yml
 version: 2
 updates:
-  # Maintain dependencies for GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
+    groups:
+      actions:
+        patterns: ["*"]
 
-  # Maintain dependencies for npm
+  # The minor updates come together. Each major one gets its own pull request.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "daily"
-    # Add some useful defaults.  These are not strictly required, but
-    # are good starting points.
+      interval: "monthly"
     groups:
-      dependencies:
-        patterns:
-          - "*"  # Group all dependencies
-    commit-message:
-      prefix: "fix(deps):" # Prefix commit messages with "fix(deps):"
-      include: "scope" # Add the dependency name to the commit message.
-    reviewers:
-      - "Sintaxytb"  
-    open-pull-requests-limit: 10 
+      npm:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # follows the Node.js version the panel is built with
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
-  # Maintain dependencies for Composer (PHP)
   - package-ecosystem: "composer"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
     groups:
-      dependencies:
-        patterns:
-          - "*"
-    commit-message:
-      prefix: "fix(deps):"
-      include: "scope"
-    reviewers:
-      - "Sintaxytb"
-    open-pull-requests-limit: 10
+      composer:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      composer-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
-  # Maintain dependencies for Docker
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
-      interval: "daily"
-    commit-message:
-      prefix: "fix(deps):"
-      include: "scope"
-    reviewers:
-      - "Sintaxytb"
+      interval: "monthly"
+    ignore:
+      # Laravel 10 supports PHP up to 8.3
+      - dependency-name: "php"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # the version the CI tests
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
