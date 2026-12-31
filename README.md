@@ -11,6 +11,11 @@
 
 ## Installation
 
+Choose one of the two:
+
+- [With Docker](#with-docker), which installs everything, database included.
+- [Manually](#dependency-installation), on a Debian or Ubuntu server.
+
 Last edited by **Jaiden** 10 months ago.
 
 Special thanks to the **Pterodactyl Project** for their in-depth installation instructions, which were utilized in this guide.
@@ -38,6 +43,29 @@ Special thanks to the **Pterodactyl Project** for their in-depth installation in
 > 
 > *Thank you to the community for your continued support of the Guardsman project.*
 
+
+---
+
+### With Docker
+
+1. Clone the repository and create its configuration file:
+   ```bash
+   git clone https://github.com/Sintaxytb/Guardsman-Web-Origin-Repo guardsman-web
+   cd guardsman-web
+   cp .env.example .env
+   echo "base64:$(openssl rand -base64 32)"
+   ```
+
+2. In `.env`, set `APP_KEY` to the value the last command printed, `APP_URL` to the address of the panel, such as `http://localhost:8000`, and `DB_PASSWORD` to a password of your choice. Compose creates the database from these values. Fill in the [other settings](#configuration) you need.
+
+3. Start the panel, then create the first role and user:
+   ```bash
+   docker compose up -d --build
+   docker compose exec -u www-data panel php artisan g:role:make
+   docker compose exec -u www-data panel php artisan g:user:make
+   ```
+
+The panel answers on port 8000, or on `APP_PORT`. The scheduled tasks run in the same container. After changing a `VITE_*` value, build again with `docker compose up -d --build`.
 
 ---
 
