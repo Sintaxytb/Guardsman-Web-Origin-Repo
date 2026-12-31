@@ -22,6 +22,7 @@ class PermissionTest extends TestCase
             ['DELETE', 'roles/Staff'],
             ['POST', 'permission'],
             ['DELETE', 'delete-user/staff'],
+            ['POST', 'create-user'],
             ['PUT', 'shout'],
             ['GET', 'administrators'],
             ['GET', 'servers'],

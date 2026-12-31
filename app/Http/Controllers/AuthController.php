@@ -283,6 +283,65 @@ class AuthController extends Controller
     ])->withCookie($jwtCookie);
   }
 
+  public function createUser(Request $request)
+  {
+    $user = $request->user();
+    $username = $request->input("username");
+    $robloxId = $request->input("roblox_id");
+    $discordId = $request->input("discord_id");
+    $password = $request->input("password");
+
+    if (empty($username) || !ctype_digit((string) $robloxId) || !ctype_digit((string) $discordId) || empty($password)) {
+      return response([
+        "success" => false,
+        "status" => "EBADFIELDS"
+      ], 400);
+    }
+
+    $role = DB::select("SELECT * FROM `roles` WHERE `name`=?", [$request->input("role")]);
+
+    if (!isset($role[0])) {
+      return response([
+        "success" => false,
+        "status" => "ENOROLE"
+      ], 404);
+    }
+
+    if ($role[0]->position >= $this->user($request)->position) {
+      return response([
+        "success" => false,
+        "status" => "ENOPERMS"
+      ], 403);
+    }
+
+    $existingUser = DB::select("SELECT * FROM `users` WHERE `username`=? OR `roblox_id`=? OR `discord_id`=?", [
+      $username,
+      $robloxId,
+      $discordId
+    ]);
+
+    if (isset($existingUser[0])) {
+      return response([
+        "success" => false,
+        "status" => "EEXISTS"
+      ], 409);
+    }
+
+    DB::insert("INSERT INTO `users`(`username`, `roblox_id`, `discord_id`, `password`, `roles`) VALUES(?, ?, ?, ?, ?)", [
+      $username,
+      $robloxId,
+      $discordId,
+      Hash::make($password),
+      json_encode([$role[0]->name])
+    ]);
+
+    AuditLogController::submitLog($user->id, "USER_CREATE", "$user->username created user $username.");
+
+    return response([
+      "success" => true
+    ]);
+  }
+
   public function deleteUser(Request $request, String $username)
   {
     $user = $request->user();

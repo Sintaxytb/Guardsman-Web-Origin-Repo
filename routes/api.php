@@ -121,6 +121,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('shout', [PanelAdministrationController::class, 'getShout']);
     Route::put('shout', [PanelAdministrationController::class, 'updateShout'])->middleware('permission:administrate:manage-panel');
 
+    Route::post('create-user', [AuthController::class, 'createUser'])->middleware('permission:administrate:make-user');
     Route::delete('delete-user/{user}', [AuthController::class, 'deleteUser'])->middleware('permission:administrate:make-user');
 
     // BEGIN GROUPS API ROUTES \\
