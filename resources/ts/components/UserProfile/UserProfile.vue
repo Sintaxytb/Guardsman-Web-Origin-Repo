@@ -1,7 +1,7 @@
 <script lang="ts">
 import axios from "@axios";
 import { requiredValidator } from "@validators";
-import { VDataTable } from "vuetify/lib/labs/components.mjs";
+import { VDataTable } from "vuetify/components";
 import ProfileField from "./ProfileField.vue";
 
 interface IFingerprint {

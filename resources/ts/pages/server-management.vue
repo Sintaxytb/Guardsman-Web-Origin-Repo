@@ -1,6 +1,6 @@
 <script lang="ts">
 import axios from "@axios";
-import { VDataTable } from "vuetify/lib/labs/components.mjs";
+import { VDataTable } from "vuetify/components";
 
 interface IServer {
   job_id: string

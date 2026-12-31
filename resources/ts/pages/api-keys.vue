@@ -2,7 +2,7 @@
 import { requiredValidator } from "@/@core/utils/validators";
 import defineAbilities from "@/plugins/casl/ability";
 import axios from "@axios";
-import { VDataTable } from "vuetify/lib/labs/components.mjs";
+import { VDataTable } from "vuetify/components";
 
 interface APIKey
 {
