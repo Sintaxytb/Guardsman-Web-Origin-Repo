@@ -259,15 +259,6 @@ class GroupsController extends Controller
 
     public function createGroupPermission(Request $request, String $groupId)
     {
-        $user = app('App\Http\Controllers\AuthController')->user($request);
-
-        if (!$user->permissions["administrate:manage-permissions"]) {
-            return response([
-                "success" => false,
-                "message" => "ENOPERMS"
-            ], 401);
-        }
-
         $action = $request->input("action");
         $subject = $request->input("subject");
 
@@ -299,15 +290,6 @@ class GroupsController extends Controller
 
     public function createGroupRole(Request $request, String $groupId)
     {
-        $user = app('App\Http\Controllers\AuthController')->user($request);
-
-        if (!$user->permissions["administrate:manage-group"]) {
-            return response([
-                "success" => false,
-                "message" => "ENOPERMS"
-            ], 401);
-        }
-
         $roleName = $request->input("role_name");
         $position = $request->input("position");
         $permissions = $request->input("permissions");
@@ -344,15 +326,6 @@ class GroupsController extends Controller
 
     public function updateGroupRole(Request $request, String $groupId)
     {
-        $user = app('App\Http\Controllers\AuthController')->user($request);
-
-        if (!$user->permissions["administrate:manage-group"]) {
-            return response([
-                "success" => false,
-                "message" => "ENOPERMS"
-            ], 401);
-        }
-
         $roleName = $request->input("role_name");
         $position = $request->input("position");
         $permissions = $request->input("permissions");
@@ -389,15 +362,6 @@ class GroupsController extends Controller
 
     public function deleteGroupRole(Request $request, String $groupId)
     {
-        $user = app('App\Http\Controllers\AuthController')->user($request);
-
-        if (!$user->permissions["administrate:manage-group"]) {
-            return response([
-                "success" => false,
-                "message" => "ENOPERMS"
-            ], 401);
-        }
-
         $roleId = $request->input("role_id");
 
         $existingRole = DB::select("SELECT * FROM `group_roles` WHERE `group_id`=? AND `id`=?", [
@@ -447,15 +411,6 @@ class GroupsController extends Controller
 
     public function deleteGroupPermission(Request $request, String $groupId)
     {
-        $user = app('App\Http\Controllers\AuthController')->user($request);
-
-        if (!$user->permissions["administrate:manage-permissions"]) {
-            return response([
-                "success" => false,
-                "message" => "ENOPERMS"
-            ], 401);
-        }
-
         $action = $request->input("action");
         $subject = $request->input("subject");
 

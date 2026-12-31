@@ -308,7 +308,16 @@ class AuthController extends Controller
       ], 400);
     }
 
-    AuditLogController::submitLog($userName, "USER_DELETE", "$userName deleted user $username.");
+    $profiles = app('App\Http\Controllers\StoredUsersController');
+
+    if ($profiles->getUserById($existingUser[0]->id)->position >= $profiles->getUserById($user->id)->position) {
+      return response([
+        "success" => false,
+        "status" => "ENOPERMS"
+      ], 403);
+    }
+
+    AuditLogController::submitLog($user->id, "USER_DELETE", "$userName deleted user $username.");
 
     DB::delete("delete from users where username=?", [
       $username
@@ -377,7 +386,6 @@ class AuthController extends Controller
     $user = $request->user();
     $userName = $user->username;
     $roleName = urldecode($role);
-    $permissions = array();
     $existingRole = DB::select("SELECT * FROM `roles` WHERE `name`=?", [$roleName]);
 
     if (!isset($existingRole[0])) {
@@ -387,30 +395,9 @@ class AuthController extends Controller
       ], 404);
     }
 
-    foreach (json_decode($user->roles) as $name) {
-      $userRole = DB::select("SELECT * FROM `roles` WHERE `name`=?", [$name])[0];
-
-      $rolePermissions = json_decode($userRole->permissions);
-
-      foreach ($rolePermissions as $permission) {
-        if (!in_array($permission, $permissions)) {
-          array_push($permissions, $permission);
-        }
-      }
-    }
-
-    $hasPermission = array_search("administrate:manage-panel", $permissions);
-
-    if (!$hasPermission) {
-      return response([
-        "success" => false,
-        "status" => "ENOPERMS"
-      ], 401);
-    }
-
     DB::delete("DELETE FROM `roles` WHERE `name`=?", [$roleName]);
 
-    AuditLogController::submitLog($userName, "ROLE_DELETE", "$userName deleted role $roleName.");
+    AuditLogController::submitLog($user->id, "ROLE_DELETE", "$userName deleted role $roleName.");
 
     return response([
       "success" => true,
@@ -513,15 +500,6 @@ class AuthController extends Controller
 
   public function createPermission(Request $request)
   {
-    $user = $this->user($request);
-
-    if (!$user->permissions["administrate:manage-permissions"]) {
-      return response([
-        "success" => false,
-        "message" => "ENOPERMS"
-      ], 401);
-    }
-
     $action = $request->input("action");
     $subject = $request->input("subject");
 
@@ -550,15 +528,6 @@ class AuthController extends Controller
 
   public function deletePermission(Request $request)
   {
-    $user = $this->user($request);
-
-    if (!$user->permissions["administrate:manage-permissions"]) {
-      return response([
-        "success" => false,
-        "message" => "ENOPERMS"
-      ], 401);
-    }
-
     $action = $request->input("action");
     $subject = $request->input("subject");
 
@@ -594,7 +563,7 @@ class AuthController extends Controller
     $groupRoles = $user->group_roles;
 
     foreach ($groups as $group) {
-      if (!array_key_exists($group->id, $groupRoles) && !$user->permissions["override:groups"]) continue;
+      if (!array_key_exists($group->id, $groupRoles) && !($user->permissions["override:groups"] ?? false)) continue;
       array_push($userGroups, $group);
     }
 

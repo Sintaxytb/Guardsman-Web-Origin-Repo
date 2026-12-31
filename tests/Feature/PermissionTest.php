@@ -1,0 +1,82 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class PermissionTest extends TestCase
+{
+    /** @dataProvider restrictedRequests */
+    public function test_a_moderator_cannot_reach_administration(string $method, string $path): void
+    {
+        $this->signInWith('moderate:search', 'moderate:moderate');
+
+        $this->json($method, "/api/$path")->assertForbidden()->assertJson(['message' => 'ENOPERMS']);
+    }
+
+    public static function restrictedRequests(): array
+    {
+        return [
+            ['PUT', 'roles/Staff'],
+            ['DELETE', 'roles/Staff'],
+            ['POST', 'permission'],
+            ['DELETE', 'delete-user/staff'],
+            ['PUT', 'shout'],
+            ['GET', 'administrators'],
+            ['GET', 'servers'],
+            ['POST', 'game/1/remote-execute'],
+            ['POST', 'remote-execute/1'],
+            ['POST', 'game/1/close-server'],
+            ['POST', 'game/1/message/topic'],
+            ['GET', 'groups'],
+            ['PATCH', 'user/1/group/1/roles'],
+            ['POST', 'group/1/role'],
+            ['POST', 'user/api-key/name'],
+        ];
+    }
+
+    public function test_a_player_cannot_moderate(): void
+    {
+        $this->signInWith();
+
+        $this->getJson('/api/user/staff')->assertForbidden();
+        $this->postJson('/api/user/1/punishment')->assertForbidden();
+        $this->getJson('/api/user')->assertOk();
+    }
+
+    public function test_the_right_permission_opens_the_route(): void
+    {
+        $this->signInWith('administrate:manage-panel');
+
+        $this->putJson('/api/roles/Helper', ['position' => 5, 'permissions' => '{}'])->assertOk();
+        $this->assertDatabaseHas('roles', ['name' => 'Helper']);
+
+        $this->deleteJson('/api/roles/Helper')->assertOk();
+        $this->assertDatabaseMissing('roles', ['name' => 'Helper']);
+    }
+
+    public function test_only_users_below_the_administrator_can_be_deleted(): void
+    {
+        $admin = $this->signInWith('administrate:make-user');
+        $this->makeRole('Owner', 100);
+        $this->makeUser('owner', ['Owner']);
+        $this->makeUser('player');
+
+        $this->deleteJson('/api/delete-user/owner')->assertForbidden();
+        $this->deleteJson('/api/delete-user/player')->assertOk();
+
+        $this->assertDatabaseHas('users', ['username' => 'owner']);
+        $this->assertDatabaseMissing('users', ['username' => 'player']);
+        $this->assertSame((string) $admin->id, DB::table('audit_logs')->value('user'));
+    }
+
+    public function test_password_guesses_are_limited(): void
+    {
+        foreach (range(1, 10) as $_) {
+            $this->postJson('/api/user/login/guardsman', ['username' => 'a', 'password' => 'b'])->assertUnauthorized();
+        }
+
+        $this->postJson('/api/user/login/guardsman', ['username' => 'a', 'password' => 'b'])->assertTooManyRequests();
+    }
+}

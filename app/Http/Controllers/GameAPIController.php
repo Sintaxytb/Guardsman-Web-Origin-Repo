@@ -213,14 +213,6 @@ class GameAPIController extends Controller
     public function remoteExecute(Request $request, String $jobId)
     {
         $authUser = $request->user();
-        $user = app('App\Http\Controllers\StoredUsersController')->getUserById($authUser->id);
-
-        if (!in_array("development:remote-execute", $user->permissions)) {
-            return response([
-                "success" => false,
-                "status" => "ENOPERMS"
-            ]);
-        }
 
         // message to roblox
         $code = $request->input("code");
@@ -247,14 +239,6 @@ class GameAPIController extends Controller
     public function closeServer(Request $request, String $jobId)
     {
         $authUser = $request->user();
-        $user = app('App\Http\Controllers\StoredUsersController')->getUserById($authUser->id);
-
-        if (!in_array("development:remote-execute", $user->permissions)) {
-            return response([
-                "success" => false,
-                "status" => "ENOPERMS"
-            ]);
-        }
 
         // message to roblox
         $reason = $request->input("reason");
@@ -431,14 +415,6 @@ class GameAPIController extends Controller
     public function messageServer(Request $request, String $jobId, String $topic)
     {
         $authUser = $request->user();
-        $user = app('App\Http\Controllers\StoredUsersController')->getUserById($authUser->id);
-
-        if (!in_array("manage:servers", $user->permissions)) {
-            return response([
-                "success" => false,
-                "status" => "ENOPERMS"
-            ]);
-        }
 
         // message to roblox
         $message = $request->input("message");
