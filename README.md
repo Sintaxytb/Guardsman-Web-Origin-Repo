@@ -338,6 +338,21 @@ After completing the installation, you need to create a user with **super admin*
 
 ---
 
+### Development
+
+```bash
+composer install && npm ci
+php artisan serve   # and, in another terminal: npm run dev
+```
+
+The tests need an empty MariaDB database named `guardsman_test`, which the user in `.env` can access. They erase its content:
+
+```bash
+php artisan test
+```
+
+---
+
 ### ⚠️ **Warnings**
 - **No Maintenance**: This project is no longer actively maintained. Bugs and security issues will not be addressed. (Dependecies will **NOT** be updated)
 - **Database Backups**: Regularly back up your database to prevent data loss.

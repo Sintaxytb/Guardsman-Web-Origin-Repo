@@ -1,0 +1,70 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      database:
+        image: mariadb:11
+        env:
+          MARIADB_DATABASE: guardsman_test
+          MARIADB_USER: guardsman
+          MARIADB_PASSWORD: guardsman
+          MARIADB_RANDOM_ROOT_PASSWORD: "1"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-retries 20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: guardsman
+      DB_PASSWORD: guardsman
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql
+      - run: composer install --no-interaction --no-progress
+      - run: php artisan test
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: |
+          cp .env.example .env
+          sed -i "s#^APP_KEY=.*#APP_KEY=base64:$(openssl rand -base64 32)#; s#^APP_URL=.*#APP_URL=http://localhost:8000#; s#^GUARDSMAN_DISCORD_TOKEN=.*#GUARDSMAN_DISCORD_TOKEN=secret#" .env
+      - run: docker compose up -d --build
+      - name: Wait for the panel
+        run: curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/login
+      - name: Check the assets, the database and the scheduled tasks
+        run: |
+          curl --fail --silent --output /dev/null "$(curl --silent http://localhost:8000/login | grep -oE 'http://localhost:8000/build/assets/[^"]+\.js' | head -1)"
+          curl --fail --silent http://localhost:8000/api/punishments/types | grep GLOBAL_BAN
+          curl --fail --silent -H "Authorization: secret" http://localhost:8000/api/discord/search/a
+          curl --fail --silent --retry 10 --retry-delay 10 --retry-all-errors http://localhost:8000/statistics.json | grep servers
+      - if: failure()
+        run: docker compose logs
