@@ -9,7 +9,7 @@ updates:
 
   # Maintain dependencies for npm
   - package-ecosystem: "npm"
-    directory: "/sintaxytb-guardsman-web-origin-repo/" # Path to your package.json
+    directory: "/"
     schedule:
       interval: "daily"
     # Add some useful defaults.  These are not strictly required, but
@@ -27,7 +27,7 @@ updates:
 
   # Maintain dependencies for Composer (PHP)
   - package-ecosystem: "composer"
-    directory: "/sintaxytb-guardsman-web-origin-repo/"  # Path to composer.json
+    directory: "/"
     schedule:
       interval: "daily"
     groups:
@@ -43,7 +43,7 @@ updates:
 
   # Maintain dependencies for Docker
   - package-ecosystem: "docker"
-    directory: "/sintaxytb-guardsman-web-origin-repo/" # Path to your docker-compose.yml, if it's not at the root
+    directory: "/"
     schedule:
       interval: "daily"
     commit-message:
