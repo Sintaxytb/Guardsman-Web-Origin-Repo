@@ -44,6 +44,36 @@ class GameApiTest extends TestCase
         $this->assertDatabaseEmpty('servers');
     }
 
+    private function startServer(): array
+    {
+        $this->withoutMiddleware(EnsureGameAPIHasAuthorization::class);
+        config(['guardsman.game_key' => 'key']);
+
+        $token = $this->postJson('/api/game/job', ['isVip' => false, 'gameName' => 'Game', 'placeId' => 123], ['Authorization' => 'key'])->json('token');
+
+        return ['X-GUARDSMAN-SERVER-TOKEN' => $token];
+    }
+
+    public function test_a_game_learns_about_punishments_and_lifts_them(): void
+    {
+        $headers = $this->startServer();
+        $user = $this->postJson('/api/game/job/player/8123456789', ['username' => 'newcomer'], $headers)->assertOk()->json('id');
+        $report = fn () => $this->patchJson('/api/game/job', ['players' => [['roblox_id' => 8123456789], ['roblox_id' => 404]]], $headers)->assertOk();
+
+        $report()->assertJsonCount(1, 'users')->assertJson(['users' => [['id' => $user, 'position' => 0, 'punishments' => []]]]);
+
+        $punishment = $this->postJson("/api/game/job/player/$user/punishment", ['type' => 'GLOBAL_BAN', 'reason' => 'cheating', 'moderator' => $user], $headers)->assertOk()->json('id');
+        $report()->assertJsonPath('users.0.punishments.0.id', $punishment);
+
+        $lift = fn (array $headers, array $body = []) => $this->deleteJson("/api/game/job/player/$user/punishment/$punishment", $body, $headers);
+        $lift(['X-GUARDSMAN-SERVER-TOKEN' => 'wrong'], ['moderator' => $user])->assertUnauthorized();
+        $lift($headers)->assertBadRequest();
+        $lift($headers, ['moderator' => $user])->assertOk();
+
+        $this->assertDatabaseHas('punishments', ['id' => $punishment, 'active' => 0]);
+        $report()->assertJsonPath('users.0.punishments', []);
+    }
+
     public function test_an_exploit_log_keeps_its_action_and_details_apart(): void
     {
         $this->withoutMiddleware(EnsureGameAPIHasAuthorization::class);
