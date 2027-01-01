@@ -130,6 +130,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('groups', [GroupsController::class, 'getGroups'])->middleware('permission:administrate:manage-group');
     Route::post('group/create', [GroupsController::class, 'createGroup'])->middleware('permission:administrate:manage-group');
     Route::patch('group/{id}/users', [GroupsController::class, 'updateGroupUsers'])->middleware('permission:administrate:manage-group');
+    Route::post('group/{id}/game', [GroupsController::class, 'addGroupGame'])->middleware('permission:administrate:manage-group');
+    Route::delete('group/{id}/game/{placeId}', [GroupsController::class, 'removeGroupGame'])->middleware('permission:administrate:manage-group');
     Route::patch('user/{userId}/group/{groupId}/roles', [GroupsController::class, 'updateUserRoles'])->middleware('permission:administrate:manage-group');
     Route::delete('group/{id}', [GroupsController::class, 'deleteGroup'])->middleware('permission:administrate:manage-group');
 

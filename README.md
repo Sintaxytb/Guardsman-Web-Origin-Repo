@@ -165,11 +165,7 @@ Building the panel requires Node.js 20.19 or later (`node -v`). If your distribu
 
 Generate the two secrets with `openssl rand -hex 32`. While one is empty, its API refuses every request.
 
-The panel has no form yet to whitelist a game, so add its place id to the group in the database:
-
-```sql
-UPDATE `groups` SET games = '[123456789]' WHERE group_id = 1234;
-```
+To whitelist a game, create its group in **Panel Management**, then add the place id in **Group Management**, under "Whitelisted Games".
 
 ---
 

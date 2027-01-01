@@ -34,6 +34,8 @@ class PermissionTest extends TestCase
             ['GET', 'groups'],
             ['PATCH', 'user/1/group/1/roles'],
             ['POST', 'group/1/role'],
+            ['POST', 'group/1/game'],
+            ['DELETE', 'group/1/game/1'],
             ['POST', 'user/api-key/name'],
         ];
     }

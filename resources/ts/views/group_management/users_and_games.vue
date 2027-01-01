@@ -28,7 +28,7 @@ export default defineComponent({
     "groupRoleRefs",
     "groupGames",
   ],
-  emits: ["openUserDialog", "openGameWhitelistDialog", "openUserRoleDialog", "openRemoveUserDialog"],
+  emits: ["openUserDialog", "openGameWhitelistDialog", "removeGame", "openUserRoleDialog", "openRemoveUserDialog"],
 
   components: {
     VDataTable
@@ -79,18 +79,6 @@ export default defineComponent({
 
       whitelistedGameListHeaders: [
         {
-          title: 'Reference Id',
-          sortable: true,
-          key: 'id',
-        },
-
-        {
-          title: 'Game Name',
-          sortable: true,
-          key: 'name',
-        },
-
-        {
           title: 'Place Id',
           sortable: true,
           key: 'place_id',
@@ -98,7 +86,7 @@ export default defineComponent({
 
         {
           title: 'Delete',
-          sortable: true,
+          sortable: false,
           key: 'delete',
         },
       ],
@@ -157,6 +145,10 @@ export default defineComponent({
       }
 
       return users
+    },
+
+    games(): { place_id: number }[] {
+      return this.groupGames.map((game: any) => typeof game === "object" ? game : { place_id: game })
     },
 
     groupRoleSelectItems() {
@@ -242,8 +234,23 @@ export default defineComponent({
         <VDataTable
           class="pb-6"
           :headers="whitelistedGameListHeaders"
-          :items="groupGames"
-        />
+          :items="games"
+        >
+          <template #item.place_id="{ item }">
+            <a :href="`https://www.roblox.com/games/${item.place_id}`" target="_blank" rel="noopener">{{ item.place_id }}</a>
+          </template>
+
+          <template #item.delete="{ item }">
+            <VBtn
+              color="error"
+              variant="tonal"
+              :aria-label="`Remove ${item.place_id}`"
+              @click="$emit('removeGame', item.place_id)"
+            >
+              <VIcon icon="tabler-trash" />
+            </VBtn>
+          </template>
+        </VDataTable>
       </VCard>
     </VCol>
   </VRow>

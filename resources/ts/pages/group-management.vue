@@ -317,10 +317,40 @@ export default defineComponent({
       const whitelistGameForm: any = this.$refs.whitelistGameForm
 
       whitelistGameForm?.validate().then(({ valid: isValid }: any) => {
-        if (isValid) {
+        if (!isValid) return;
 
-        }
+        this.whitelistGameSubmitting = true;
+
+        axios.post(`group/${this.group.id}/game`, { placeId: this.whitelistGameDialogPlaceId.trim() })
+          .then(response => {
+            this.setGames(response.data.games);
+            this.whitelistGameDialogOpen = false;
+            this.showToast("success", "Successfully whitelisted the place.");
+          })
+          .catch(error => {
+            const group = error.response?.data?.group;
+            this.showToast("error", group ? `This place is already whitelisted for ${group}.` : error.toString());
+          })
+          .finally(() => {
+            this.whitelistGameSubmitting = false;
+          })
       })
+    },
+
+    removeGame(placeId: number) {
+      axios.delete(`group/${this.group.id}/game/${placeId}`)
+        .then(response => {
+          this.setGames(response.data.games);
+          this.showToast("success", "Successfully removed the place.");
+        })
+        .catch(error => {
+          this.showToast("error", error.toString());
+        })
+    },
+
+    setGames(games: any[]) {
+      this.group.games = games;
+      this.groupWhitelistedGames = games;
     },
 
     openPermissionsDialog(role: IGroupRole, isUpdate?: boolean) {
@@ -601,7 +631,9 @@ export default defineComponent({
               <VTextField
                 v-model="whitelistGameDialogPlaceId"
                 label="Place Id"
-                :rules="[requiredValidator]"
+                hint="The number in the address of the game: roblox.com/games/123456789. The group must own the game."
+                persistent-hint
+                :rules="[requiredValidator, (value: string) => /^\s*[1-9]\d{0,15}\s*$/.test(value) || 'Enter only the number']"
               />
             </VCol>
           </VRow>
@@ -837,10 +869,12 @@ export default defineComponent({
     <UsersAndGames 
       :group="group"
       :group-users="groupUsers"
+      :group-games="groupWhitelistedGames"
       :group-role-refs="groupRoleRefs"
       @open-user-dialog="addUserDialogOpen = true"
       @open-remove-user-dialog="openRemoveUserDialog"
       @open-game-whitelist-dialog="openGameWhitelistDialog"
+      @remove-game="removeGame"
     />
 
     <!-- Roles & Guilds -->
