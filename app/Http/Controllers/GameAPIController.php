@@ -470,6 +470,24 @@ class GameAPIController extends Controller
 
     public function exploitLog(Request $request, String $jobId)
     {
+        $serverToken = $request->header("X-GUARDSMAN-SERVER-TOKEN");
+
+        $serverData = DB::select("SELECT * FROM `servers` WHERE `job_id`=? LIMIT 1;", [$jobId]);
+
+        if (!isset($serverData[0])) {
+            return response([
+                "success" => false,
+                "message" => "ENOSERVER"
+            ], 404);
+        }
+
+        if ($serverData[0]->token != $serverToken) {
+            return response([
+                "success" => false,
+                "message" => "EBADTOKEN"
+            ], 401);
+        }
+
         $username =  $request->input("username");
         $userId =  $request->input("user_id");
         $code =  $request->input("code");

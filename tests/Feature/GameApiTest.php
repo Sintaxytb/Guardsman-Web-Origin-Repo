@@ -76,11 +76,12 @@ class GameApiTest extends TestCase
 
     public function test_an_exploit_log_keeps_its_action_and_details_apart(): void
     {
-        $this->withoutMiddleware(EnsureGameAPIHasAuthorization::class);
+        $headers = $this->startServer();
+        $log = ['username' => 'someone', 'user_id' => 8123456789, 'code' => 'SPEED', 'action' => 'Kick', 'details' => ['speed' => 99]];
 
-        $this->postJson('/api/game/job/exploit-log', [
-            'username' => 'someone', 'user_id' => 8123456789, 'code' => 'SPEED', 'action' => 'Kick', 'details' => ['speed' => 99],
-        ])->assertOk();
+        $this->postJson('/api/game/job/exploit-log', $log)->assertUnauthorized();
+        $this->assertDatabaseEmpty('ae_logs');
+        $this->postJson('/api/game/job/exploit-log', $log, $headers)->assertOk();
 
         $this->assertDatabaseHas('ae_logs', ['action' => 'Kick', 'details' => '{"speed":99}']);
     }
