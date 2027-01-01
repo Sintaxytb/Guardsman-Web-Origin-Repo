@@ -397,20 +397,26 @@ class AuthController extends Controller
     $existingRole = DB::select("SELECT * FROM `roles` WHERE `name`=?", [$roleName]);
     $rolePosition = null;
     $permissions = $request->input("permissions");
-    $isCreate = "UPDATE";
+    $isCreate = isset($existingRole[0]) ? "UPDATE" : "CREATE";
+    $currentPosition = $existingRole[0]->position ?? null;
+    $rolePosition = $request->input("position") ?? $currentPosition;
 
-    if (isset($existingRole[0])) {
-      $rolePosition = $existingRole[0]->position;
-    } else {
-      $rolePosition = $request->input("position");
-      $isCreate = "CREATE";
-    }
-
-    if (is_null($rolePosition)) {
+    if (filter_var($rolePosition, FILTER_VALIDATE_INT, ["options" => ["min_range" => 0, "max_range" => 1000000]]) === false) {
       return response([
         "success" => false,
         "status" => "ENOLEVEL"
       ], 400);
+    }
+
+    // nobody touches a role above their own, or goes above someone who ranks higher
+    $ownPosition = $this->user($request)->position;
+    $isHighest = $ownPosition >= DB::table("roles")->max("position");
+
+    if ($currentPosition > $ownPosition || ($rolePosition > $ownPosition && !$isHighest)) {
+      return response([
+        "success" => false,
+        "status" => "ENOPERMS"
+      ], 403);
     }
 
     if ($isCreate == "CREATE") {
@@ -447,6 +453,13 @@ class AuthController extends Controller
         "success" => false,
         "status" => "ENOROLE"
       ], 404);
+    }
+
+    if ($existingRole[0]->position > $this->user($request)->position) {
+      return response([
+        "success" => false,
+        "status" => "ENOPERMS"
+      ], 403);
     }
 
     DB::delete("DELETE FROM `roles` WHERE `name`=?", [$roleName]);

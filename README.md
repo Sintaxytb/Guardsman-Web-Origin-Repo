@@ -323,7 +323,7 @@ After completing the installation, you need to create a user with **super admin*
    php artisan g:role:make
    ```
 
-   Give it a high position, such as `100`, and select every permission by listing their numbers: `0,1,2,3`…
+   Give it a high position, such as `1000`, and select every permission by listing their numbers: `0,1,2,3`…
 
 2. Run the following command:
    ```bash

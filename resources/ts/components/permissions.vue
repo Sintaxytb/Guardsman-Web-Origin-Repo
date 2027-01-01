@@ -1,5 +1,6 @@
 <script lang="ts">
 import axios from "@axios";
+import { positionValidator, requiredValidator } from "@validators";
 import { VDataTable } from "vuetify/components";
 
 interface IRole {
@@ -35,8 +36,20 @@ export default defineComponent({
     }
   },
 
+  computed: {
+    // a new role already got its position in the form before this dialog
+    canEditPosition(): boolean {
+      return this.noSubmit == undefined && this.role.id != 0;
+    },
+  },
+
   methods: {
+    requiredValidator,
+    positionValidator,
+
     submit() {
+      if (this.canEditPosition && positionValidator(this.role.position) !== true) return;
+
       if (this.noSubmit != undefined) {
         return this.$emit('update:roles', this.role);
       }
@@ -58,8 +71,13 @@ export default defineComponent({
         this.$emit('close')
         this.showToast("success", `Role ${this.role.name} successfully ${this.role.id == 0 ? "created" : "updated"}!`)
       })
-      .catch(response => {
-        
+      .catch(error => {
+        const messages: { [status: string]: string } = {
+          "ENOLEVEL": "The position must be a whole number, 0 or more.",
+          "ENOPERMS": "You cannot edit a role above yours, or place one above it."
+        }
+
+        this.showToast("error", messages[error.response?.data?.status] || error.toString());
       })
       .finally(() => {
         this.loading = false;
@@ -75,6 +93,17 @@ export default defineComponent({
     <DialogCloseBtn @click="$emit('close')" />
 
     <VCard :title="`${role.name} Permissions`">
+      <VCardText v-if="canEditPosition">
+        <VTextField
+          v-model="role.position"
+          label="Role Position (Level)"
+          type="number"
+          hint="Everyone with this role gets the commands of this position in the game, within a minute."
+          persistent-hint
+          :rules="[requiredValidator, positionValidator]"
+        />
+      </VCardText>
+
       <VDataTable
         v-model:items-per-page="permissionsPerPage"
         :headers="permissionsHeaders"
