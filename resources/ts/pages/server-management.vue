@@ -274,7 +274,7 @@ export default defineComponent({
                 this.playerActionsReasonDialogVisible = false;
               })
               .catch(error => {
-                this.showToast("error", error);
+                this.showToast("error", error.response?.data?.message || error.toString());
               })
             }
           })
@@ -291,7 +291,7 @@ export default defineComponent({
           this.playerActionsReasonDialogVisible = false;
         })
         .catch(error => {
-          this.showToast("error", error);
+          this.showToast("error", error.response?.data?.message || error.toString());
         })
       }
     },
@@ -309,7 +309,7 @@ export default defineComponent({
         this.sendMessageDialogVisible = false;
       })
       .catch(error => {
-        this.showToast("error", error);
+        this.showToast("error", error.response?.data?.message || error.toString());
       })
     },
 
@@ -323,7 +323,7 @@ export default defineComponent({
         this.remoteExecuteDialogVisible = false;
       })
       .catch(error => {
-        this.showToast("error", error);
+        this.showToast("error", error.response?.data?.message || error.toString());
       })
     },
 
@@ -336,7 +336,7 @@ export default defineComponent({
         this.closeServerDialogVisible = false;
       })
       .catch(error => {
-        this.showToast("error", error);
+        this.showToast("error", error.response?.data?.message || error.toString());
       })
     },
 
@@ -424,7 +424,7 @@ export default defineComponent({
 
     <VDialog persistent v-model="playerActionsReasonDialogVisible" max-width="500">
       <VCard title="Reason">
-        <VForm ref="reasonFormRef" @submit.prevent="sendAction(playerDialogJobId, playerActionsAction, playerActionsDialogPlayer, playerActionsReason, admin.username)" class="pa-6">
+        <VForm ref="reasonFormRef" @submit.prevent="sendAction(playerActionsAction == 'HardBan' ? 'all' : playerDialogJobId, playerActionsAction, playerActionsDialogPlayer, playerActionsReason, admin.username)" class="pa-6">
           <VRow>
             <VCol cols="12">
               <VTextField 

@@ -20,7 +20,7 @@ class GuardsmanMakeRole extends Command
      *
      * @var string
      */
-    protected $description = 'Prompts to create a role in the Guardsman database';
+    protected $description = 'Prompts to create a role in the Sentinel database';
 
     /**
      * Execute the console command.

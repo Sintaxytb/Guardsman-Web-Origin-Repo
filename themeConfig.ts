@@ -6,14 +6,14 @@ import { VIcon } from 'vuetify/components/VIcon'
 
 import { AppContentLayoutNav, ContentWidth, FooterType, NavbarType } from '@layouts/enums'
 
-import logo_black from '@images/guardsman-black.png'
-import logo from '@images/guardsman.png'
+import logo_black from '@images/sentinel-black.png'
+import logo from '@images/sentinel.png'
 
 export const { themeConfig, layoutConfig } = defineThemeConfig({
   app: {
-    title: 'Guardsman',
-    logo: h('img', { src: logo, alt: "Guardsman Logo", style: "width: 2.25rem" }),
-    logo_black: h('img', { src: logo_black, alt: "Guardsman Logo", style: "width: 2.25rem" }),
+    title: 'Sentinel',
+    logo: h('img', { src: logo, alt: "Sentinel Logo", style: "width: 2.25rem" }),
+    logo_black: h('img', { src: logo_black, alt: "Sentinel Logo", style: "width: 2.25rem" }),
     contentWidth: ContentWidth.Fluid,
     contentLayoutNav: AppContentLayoutNav.Vertical,
     overlayNavFromBreakpoint: breakpointsVuetify.md + 16, // 16 for scrollbar. Docs: https://next.vuetifyjs.com/en/features/display-and-platform/

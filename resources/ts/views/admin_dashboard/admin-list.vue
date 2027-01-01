@@ -477,7 +477,7 @@ export default defineComponent({
 
                 <VCardText v-else><strong>Discord Id:</strong> {{ admin.discord_id }} </VCardText>
 
-                <VCardText><strong>Guardsman Id:</strong> {{ admin.id }} </VCardText>
+                <VCardText><strong>Sentinel Id:</strong> {{ admin.id }} </VCardText>
               </VCard>
             </VCol>
 
@@ -488,7 +488,7 @@ export default defineComponent({
                     <VBtn icon="tabler-tool" @click="editAccess" />
                   </template>
 
-                  <VCardTitle> Guardsman Access </VCardTitle>
+                  <VCardTitle> Sentinel Access </VCardTitle>
                 </VCardItem>
 
                 <VCardText v-if="editingAccess">

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { minMaxValidator, requiredValidator } from "@validators";
+import { positionValidator, requiredValidator } from "@validators";
 
 interface IRole {
   id: number;
@@ -15,12 +15,12 @@ export default defineComponent({
   data() {
     return {
       roleName: ref<string>(''),
-      rolePosition: ref<number>(5),
+      rolePosition: ref<number>(100),
     };
   },
 
   methods: {
-    minMaxValidator,
+    positionValidator,
     requiredValidator,
 
     finalize() {
@@ -66,7 +66,9 @@ export default defineComponent({
                 label="Role Position (Level)"
                 prepend-inner-icon="tabler-key"
                 type="number"
-                :rules="[minMaxValidator(rolePosition, 1, 10), requiredValidator]"
+                :rules="[requiredValidator, positionValidator]"
+                hint="The commands of the game start at 100. Nobody can punish someone whose position is as high as theirs."
+                persistent-hint
               />
             </VCol>
 

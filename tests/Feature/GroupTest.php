@@ -67,6 +67,24 @@ class GroupTest extends TestCase
         $this->assertDatabaseEmpty('group_permissions');
     }
 
+    public function test_a_place_is_whitelisted_for_one_group_only(): void
+    {
+        $this->postJson('/api/group/create', ['groupName' => 'Other', 'groupId' => 5678])->assertOk();
+        $other = DB::table('groups')->where('group_id', 5678)->value('id');
+        DB::table('groups')->where('id', $this->groupId())->update(['games' => '[{"place_id": 111}]']);
+
+        $this->postJson("/api/group/{$this->groupId()}/game", ['placeId' => '139418294903518'])
+            ->assertOk()->assertJsonPath('games', [111, 139418294903518]);
+        $this->postJson("/api/group/$other/game", ['placeId' => '111'])
+            ->assertConflict()->assertJsonPath('group', 'Group');
+        $this->postJson("/api/group/$other/game", ['placeId' => 'roblox.com/games/1'])->assertBadRequest();
+        $this->postJson('/api/group/999/game', ['placeId' => '222'])->assertNotFound();
+
+        $this->deleteJson("/api/group/{$this->groupId()}/game/111")
+            ->assertOk()->assertJsonPath('games', [139418294903518]);
+        $this->postJson("/api/group/$other/game", ['placeId' => '111'])->assertOk();
+    }
+
     private function groupId(): int
     {
         return DB::table('groups')->value('id');

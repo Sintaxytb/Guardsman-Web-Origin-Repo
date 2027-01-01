@@ -223,16 +223,20 @@ class GameAPIController extends Controller
         // message to roblox
         $code = $request->input("code");
         $allowedServices = $request->input("allowedServices");
-        RobloxMessaging::publish([
+        return $this->sent(RobloxMessaging::publish([
             "RemoteExecute",
             $jobId,
             $code,
             $allowedServices
-        ]);
+        ]));
+    }
 
+    private function sent(?string $error)
+    {
         return response([
-            "success" => true
-        ]);
+            "success" => $error === null,
+            "message" => $error
+        ], $error === null ? 200 : 502);
     }
 
     public function closeServer(Request $request, String $jobId)
@@ -242,16 +246,12 @@ class GameAPIController extends Controller
         // message to roblox
         $reason = $request->input("reason");
 
-        RobloxMessaging::publish([
+        return $this->sent(RobloxMessaging::publish([
             "CloseServer",
             $jobId,
             $reason,
             $authUser->username
-        ]);
-
-        return response([
-            "success" => true
-        ]);
+        ]));
     }
 
     public function updateServer(Request $request, String $jobId)
@@ -461,11 +461,7 @@ class GameAPIController extends Controller
 
         // message to roblox
         $message = $request->input("message");
-        RobloxMessaging::publishRaw($message, $topic);
-
-        return response([
-            "success" => true
-        ]);
+        return $this->sent(RobloxMessaging::publishRaw($message, $topic));
     }
 
     public function exploitLog(Request $request, String $jobId)
@@ -571,7 +567,7 @@ class GameAPIController extends Controller
                     ], $parsedDetails),
 
                     "footer" => [
-                        "text" => "Guardsman Anti-Exploit"
+                        "text" => "Sentinel Anti-Exploit"
                     ],
 
                     "timestamp" => $dateTime->format(DateTime::ATOM)

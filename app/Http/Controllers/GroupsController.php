@@ -199,6 +199,80 @@ class GroupsController extends Controller
         ]);
     }
 
+    public function addGroupGame(Request $request, String $id)
+    {
+        $placeId = (string) $request->input("placeId");
+
+        if (!preg_match('/^[1-9]\d{0,15}$/', $placeId)) {
+            return response([
+                "success" => false,
+                "message" => "EBADFIELDS"
+            ], 400);
+        }
+
+        return DB::transaction(function () use ($id, $placeId) {
+            // a place answers to a single group, so look for it in all of them
+            $groups = DB::table("groups")->lockForUpdate()->get()->keyBy("id");
+
+            if (!$groups->has($id)) {
+                return $this->noGroup();
+            }
+
+            foreach ($groups as $group) {
+                if (in_array($placeId, $this->placeIds($group))) {
+                    return response([
+                        "success" => false,
+                        "message" => "EEXISTS",
+                        "group" => $group->group_name
+                    ], 409);
+                }
+            }
+
+            return $this->saveGames($id, [...$this->placeIds($groups[$id]), $placeId]);
+        });
+    }
+
+    public function removeGroupGame(Request $request, String $id, String $placeId)
+    {
+        return DB::transaction(function () use ($id, $placeId) {
+            $group = DB::table("groups")->lockForUpdate()->find($id);
+
+            if ($group == null) {
+                return $this->noGroup();
+            }
+
+            return $this->saveGames($id, array_diff($this->placeIds($group), [$placeId]));
+        });
+    }
+
+    /** The whitelisted places, whether listed as an id or as {"place_id": id}. */
+    private function placeIds(object $group): array
+    {
+        return array_map(
+            fn ($game) => (string) (is_array($game) ? $game["place_id"] ?? "" : $game),
+            json_decode($group->games, true) ?? []
+        );
+    }
+
+    private function saveGames(String $id, array $placeIds)
+    {
+        $games = array_map("intval", array_values($placeIds));
+        DB::table("groups")->where("id", $id)->update(["games" => json_encode($games)]);
+
+        return response([
+            "success" => true,
+            "games" => $games
+        ]);
+    }
+
+    private function noGroup()
+    {
+        return response([
+            "success" => false,
+            "message" => "ENOGROUP"
+        ], 404);
+    }
+
     public function updateUserRoles(Request $request, String $userId, String $groupId)
     {
         $roles = $request->input("roles");

@@ -24,7 +24,7 @@ export default defineComponent({
               <th scope="col">ID</th>
               <th scope="col">ROLE NAME</th>
               <th scope="col">POSITION</th>
-              <th scope="col">PERMISSIONS</th>
+              <th scope="col">EDIT</th>
               <th scope="col">DELETE</th>
             </tr>
           </thead>
@@ -36,7 +36,7 @@ export default defineComponent({
               <td> {{ role.id }} </td>
               <td> {{ role.name }} </td>
               <td> {{ role.position }} </td>
-              <td> <VBtn @click="$emit('openPermissionsDialog', role)" >List</VBtn> </td>
+              <td> <VBtn @click="$emit('openPermissionsDialog', role)" >Edit</VBtn> </td>
               <td> <VBtn color="error" variant="tonal" @click="$emit('deleteRole', role)"><VIcon icon="tabler-trash" /></VBtn> </td>
             </tr>
           </tbody>

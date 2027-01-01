@@ -46,8 +46,8 @@ export default defineComponent({
   <div>
     <VDialog v-if="inStaging" v-model="stagingDialogOpen">
       <DialogCloseBtn @click="stagingDialogOpen = false" />
-      <VCard title="Guardsman Staging">
-        <VCardText>Welcome to the Guardsman <strong>Staging environment</strong>. This site was made so developers and project leads can test features before general deployment. If you notice a bug on staging, report it on the GitLab!</VCardText>
+      <VCard title="Sentinel Staging">
+        <VCardText>Welcome to the Sentinel <strong>Staging environment</strong>. This site was made so developers and project leads can test features before general deployment. If you notice a bug on staging, report it on the GitLab!</VCardText>
         
         <VRow class="pa-3">
           <VCol cols="12" class="d-flex gap-4">

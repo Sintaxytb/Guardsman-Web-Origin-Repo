@@ -1,11 +1,10 @@
 
 
-# Guardsman Web
+# Sentinel panel
 
-[![No Maintenance Intended](http://unmaintained.tech/badge.svg)](http://unmaintained.tech/)
 [![img](https://img.shields.io/badge/We%20support-BlueHats-blue.svg)](https://bluehats.world)
 
-**Guardsman Web** is a web-based administration panel designed for managing and automating tasks such as auto-punishment expiry, data backups, and statistics. This project is no longer actively maintained, so use it at your own risk.
+**Sentinel** is the web-based administration panel designed for managing and automating tasks such as auto-punishment expiry, data backups, and statistics. It is based on Guardsman Web, by Bunker Bravo Interactive, which is no longer maintained.
 
 ---
 
@@ -71,7 +70,7 @@ The panel answers on port 8000, or on `APP_PORT`. The scheduled tasks run in the
 
 ### Dependency Installation
 
-Guardsman Web requires several system dependencies and programs to function properly. Follow the steps below to install them:
+The panel requires several system dependencies and programs to function properly. Follow the steps below to install them:
 
 1. Install the `software-properties-common` package to add the `add-apt-repository` command:
    ```bash
@@ -102,7 +101,7 @@ Guardsman Web requires several system dependencies and programs to function prop
 
 ### Database Creation
 
-Guardsman Web requires MariaDB: MySQL refuses the default values of the schema. Open a prompt as an administrator with `sudo mariadb`, then run the following with a password of your own:
+The panel requires MariaDB: MySQL refuses the default values of the schema. Open a prompt as an administrator with `sudo mariadb`, then run the following with a password of your own:
 
 ```sql
 CREATE DATABASE guardsman CHARACTER SET utf8mb4;
@@ -165,11 +164,7 @@ Building the panel requires Node.js 20.19 or later (`node -v`). If your distribu
 
 Generate the two secrets with `openssl rand -hex 32`. While one is empty, its API refuses every request.
 
-The panel has no form yet to whitelist a game, so add its place id to the group in the database:
-
-```sql
-UPDATE `groups` SET games = '[123456789]' WHERE group_id = 1234;
-```
+To whitelist a game, create its group in **Panel Management**, then add the place id in **Group Management**, under "Whitelisted Games".
 
 ---
 
@@ -327,7 +322,7 @@ After completing the installation, you need to create a user with **super admin*
    php artisan g:role:make
    ```
 
-   Give it a high position, such as `100`, and select every permission by listing their numbers: `0,1,2,3`…
+   Give it a high position, such as `1000`, and select every permission by listing their numbers: `0,1,2,3`…
 
 2. Run the following command:
    ```bash

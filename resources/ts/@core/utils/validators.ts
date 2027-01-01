@@ -53,6 +53,10 @@ export const integerValidator = (value: unknown) => {
   return /^-?[0-9]+$/.test(String(value)) || 'This field must be an integer'
 }
 
+// Position of a role of the panel
+export const positionValidator = (value: unknown) =>
+  (/^\d+$/.test(String(value)) && Number(value) <= 1000000) || 'The position must be a whole number, 0 or more'
+
 // Min-max validator
 export const minMaxValidator = (value: number, min: number, max: number) => {
   if (isEmpty(value))

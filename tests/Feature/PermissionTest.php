@@ -34,6 +34,8 @@ class PermissionTest extends TestCase
             ['GET', 'groups'],
             ['PATCH', 'user/1/group/1/roles'],
             ['POST', 'group/1/role'],
+            ['POST', 'group/1/game'],
+            ['DELETE', 'group/1/game/1'],
             ['POST', 'user/api-key/name'],
         ];
     }
@@ -45,6 +47,33 @@ class PermissionTest extends TestCase
         $this->getJson('/api/user/staff')->assertForbidden();
         $this->postJson('/api/user/1/punishment')->assertForbidden();
         $this->getJson('/api/user')->assertOk();
+    }
+
+    public function test_a_role_can_move_up_to_the_highest_position(): void
+    {
+        $this->signInWith('administrate:manage-panel');
+        $this->makeRole('Owner', 100);
+        $this->makeRole('Helper', 5);
+
+        $this->putJson('/api/roles/Helper', ['position' => '50', 'permissions' => '{}'])->assertOk();
+        $this->assertDatabaseHas('roles', ['name' => 'Helper', 'position' => 50]);
+
+        $this->putJson('/api/roles/Helper', ['permissions' => '{}'])->assertOk();
+        $this->assertDatabaseHas('roles', ['name' => 'Helper', 'position' => 50]);
+
+        $this->putJson('/api/roles/Staff', ['position' => 101, 'permissions' => '{}'])->assertForbidden();
+        $this->putJson('/api/roles/New', ['position' => 51, 'permissions' => '{}'])->assertForbidden();
+        $this->putJson('/api/roles/Owner', ['position' => 1, 'permissions' => '{}'])->assertForbidden();
+        $this->deleteJson('/api/roles/Owner')->assertForbidden();
+        $this->putJson('/api/roles/Helper', ['position' => 'high', 'permissions' => '{}'])->assertBadRequest();
+    }
+
+    public function test_the_highest_role_can_raise_itself(): void
+    {
+        $this->signInWith('administrate:manage-panel');
+
+        $this->putJson('/api/roles/Staff', ['position' => 1000, 'permissions' => '{}'])->assertOk();
+        $this->assertDatabaseHas('roles', ['name' => 'Staff', 'position' => 1000]);
     }
 
     public function test_the_right_permission_opens_the_route(): void
