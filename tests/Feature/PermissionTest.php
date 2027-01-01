@@ -3,11 +3,12 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PermissionTest extends TestCase
 {
-    /** @dataProvider restrictedRequests */
+    #[DataProvider('restrictedRequests')]
     public function test_a_moderator_cannot_reach_administration(string $method, string $path): void
     {
         $this->signInWith('moderate:search', 'moderate:moderate');

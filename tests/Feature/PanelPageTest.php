@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Providers\AppServiceProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class PanelPageTest extends TestCase
@@ -21,9 +22,8 @@ class PanelPageTest extends TestCase
         }
     }
 
-    /** @testWith ["http://panel.test", "http"]
-     *            ["https://panel.test", "https"]
-     */
+    #[TestWith(['http://panel.test', 'http'])]
+    #[TestWith(['https://panel.test', 'https'])]
     public function test_assets_use_the_scheme_of_the_configured_address(string $address, string $scheme): void
     {
         $this->withoutVite();

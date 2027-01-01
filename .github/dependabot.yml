@@ -42,7 +42,7 @@ updates:
     schedule:
       interval: "monthly"
     ignore:
-      # Laravel 10 supports PHP up to 8.3
+      # the version the CI tests
       - dependency-name: "php"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       # the version the CI tests
