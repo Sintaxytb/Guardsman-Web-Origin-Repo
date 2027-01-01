@@ -133,7 +133,7 @@ class StoredUsersController extends Controller
     }
 
     /**
-     * Finds a user by any of their identifiers. These overlap: the Guardsman id of one user
+     * Finds a user by any of their identifiers. These overlap: the Sentinel id of one user
      * can be the username or ROBLOX id of another. Code that knows which one it has must
      * use getUserById or getUserByRobloxId.
      */

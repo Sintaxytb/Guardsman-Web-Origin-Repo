@@ -231,7 +231,7 @@ export default defineComponent({
           </VForm>
         </VCardText>
         <VCardText>
-          By signing in, you agree to Guardsman's <router-link to="terms-of-service">Terms of Service</router-link> and <router-link to="privacy-policy">Privacy Policy</router-link>.
+          By signing in, you agree to Sentinel's <router-link to="terms-of-service">Terms of Service</router-link> and <router-link to="privacy-policy">Privacy Policy</router-link>.
         </VCardText>
       </VCard>
     </VCol>

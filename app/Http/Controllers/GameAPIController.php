@@ -567,7 +567,7 @@ class GameAPIController extends Controller
                     ], $parsedDetails),
 
                     "footer" => [
-                        "text" => "Guardsman Anti-Exploit"
+                        "text" => "Sentinel Anti-Exploit"
                     ],
 
                     "timestamp" => $dateTime->format(DateTime::ATOM)

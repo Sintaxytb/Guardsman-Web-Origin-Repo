@@ -364,7 +364,7 @@ export default defineComponent({
             @on:field-changed="onUserFieldsChanged"
             :fields="[
               { name: 'Discord Id', key: 'discord_id', value: user.discord_id, type: 'editable' },
-              { name: 'Guardsman Id', value: user.id, type: 'static' }
+              { name: 'Sentinel Id', value: user.id, type: 'static' }
             ]"
           />
         </VCol>
@@ -376,7 +376,7 @@ export default defineComponent({
           sm="4"
         >
           <ProfileField 
-            title="Guardsman Profile"
+            title="Sentinel Profile"
             :user="user"
             :roles="roles"
             @on:field-changed="onUserFieldsChanged"

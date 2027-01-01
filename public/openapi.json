@@ -1,8 +1,8 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Guardsman API",
-    "description": "This is the full documentation of the Guardsman web API.",
+    "title": "Sentinel API",
+    "description": "This is the full documentation of the Sentinel web API.",
     "termsOfService": "https://guardsman.bunkerbravointeractive.com/terms-of-service",
     "contact": {
       "email": "sky@bunkerbravointeractive.com"
@@ -29,11 +29,11 @@
     },
     {
       "name": "Discord",
-      "description": "API Endpoints for the Guardsman Discord Integration"
+      "description": "API Endpoints for the Sentinel Discord Integration"
     },
     {
       "name": "Game",
-      "description": "API Endpoints for the Guardsman In-game Integration"
+      "description": "API Endpoints for the Sentinel In-game Integration"
     }
   ],
   "paths": {
@@ -229,7 +229,7 @@
         "operationId": "loginRoblox",
         "responses": {
           "301": {
-            "description": "Redirects the user to the Guardsman Login Page with a status message"
+            "description": "Redirects the user to the Sentinel Login Page with a status message"
           }
         }
       }
@@ -243,7 +243,7 @@
         "operationId": "loginDiscord",
         "responses": {
           "301": {
-            "description": "Redirects the user to the Guardsman Login Page with a status message"
+            "description": "Redirects the user to the Sentinel Login Page with a status message"
           }
         }
       }
@@ -364,7 +364,7 @@
         "tags": [
           "Game"
         ],
-        "summary": "Creates a new Guardsman Tracked Server Instance",
+        "summary": "Creates a new Sentinel Tracked Server Instance",
         "operationId": "createGame",
         "security": [
           {
@@ -500,7 +500,7 @@
         "tags": [
           "Game"
         ],
-        "summary": "Removes the Guardsman Tracked Server Instance",
+        "summary": "Removes the Sentinel Tracked Server Instance",
         "operationId": "serverRemoveData",
         "security": [
           {
@@ -767,7 +767,7 @@
         "tags": [
           "Discord"
         ],
-        "summary": "Creates a new Guardsman Tracked Client Instance",
+        "summary": "Creates a new Sentinel Tracked Client Instance",
         "operationId": "createDiscordInstance",
         "security": [
           {
@@ -810,7 +810,7 @@
             }
           },
           "401": {
-            "description": "The Guardsman Discord API Token is incorrect",
+            "description": "The Sentinel Discord API Token is incorrect",
             "content": {
               "application/json": {
                 "schema": {
@@ -827,7 +827,7 @@
         "tags": [
           "Discord"
         ],
-        "summary": "Updates the provided Guardsman Tracked Client Instance",
+        "summary": "Updates the provided Sentinel Tracked Client Instance",
         "operationId": "updateDiscordInstance",
         "security": [
           {
@@ -869,7 +869,7 @@
             }
           },
           "401": {
-            "description": "The Guardsman Discord API Token is incorrect",
+            "description": "The Sentinel Discord API Token is incorrect",
             "content": {
               "application/json": {
                 "schema": {
@@ -1037,7 +1037,7 @@
         "tags": [
           "Discord"
         ],
-        "summary": "Returns a user based on the provided Guardsman ID",
+        "summary": "Returns a user based on the provided Sentinel ID",
         "operationId": "discordSearchGuardsman",
         "security": [
           {
@@ -1048,7 +1048,7 @@
           {
             "in": "path",
             "name": "id",
-            "description": "The Guardsman ID of the user",
+            "description": "The Sentinel ID of the user",
             "required": true,
             "schema": {
               "type": "string"
@@ -1105,7 +1105,7 @@
           {
             "in": "path",
             "name": "id",
-            "description": "The Guardsman ID of the user",
+            "description": "The Sentinel ID of the user",
             "required": true,
             "schema": {
               "type": "string"
@@ -1361,7 +1361,7 @@
             "type": "array",
             "items": {},
             "example": [
-              "Guardsman Administrator",
+              "Sentinel Administrator",
               "Player"
             ]
           },
@@ -1406,7 +1406,7 @@
           },
           "name": {
             "type": "string",
-            "example": "Guardsman Administrator"
+            "example": "Sentinel Administrator"
           },
           "position": {
             "type": "number",

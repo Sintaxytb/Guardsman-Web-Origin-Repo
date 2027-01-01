@@ -20,7 +20,7 @@ class GuardsmanMakeUser extends Command
      *
      * @var string
      */
-    protected $description = 'Prompts to create a user in the Guardsman database';
+    protected $description = 'Prompts to create a user in the Sentinel database';
 
     /**
      * Execute the console command.

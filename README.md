@@ -1,11 +1,10 @@
 
 
-# Guardsman Web
+# Sentinel panel
 
-[![No Maintenance Intended](http://unmaintained.tech/badge.svg)](http://unmaintained.tech/)
 [![img](https://img.shields.io/badge/We%20support-BlueHats-blue.svg)](https://bluehats.world)
 
-**Guardsman Web** is a web-based administration panel designed for managing and automating tasks such as auto-punishment expiry, data backups, and statistics. This project is no longer actively maintained, so use it at your own risk.
+**Sentinel** is the web-based administration panel designed for managing and automating tasks such as auto-punishment expiry, data backups, and statistics. It is based on Guardsman Web, by Bunker Bravo Interactive, which is no longer maintained.
 
 ---
 
@@ -71,7 +70,7 @@ The panel answers on port 8000, or on `APP_PORT`. The scheduled tasks run in the
 
 ### Dependency Installation
 
-Guardsman Web requires several system dependencies and programs to function properly. Follow the steps below to install them:
+The panel requires several system dependencies and programs to function properly. Follow the steps below to install them:
 
 1. Install the `software-properties-common` package to add the `add-apt-repository` command:
    ```bash
@@ -102,7 +101,7 @@ Guardsman Web requires several system dependencies and programs to function prop
 
 ### Database Creation
 
-Guardsman Web requires MariaDB: MySQL refuses the default values of the schema. Open a prompt as an administrator with `sudo mariadb`, then run the following with a password of your own:
+The panel requires MariaDB: MySQL refuses the default values of the schema. Open a prompt as an administrator with `sudo mariadb`, then run the following with a password of your own:
 
 ```sql
 CREATE DATABASE guardsman CHARACTER SET utf8mb4;

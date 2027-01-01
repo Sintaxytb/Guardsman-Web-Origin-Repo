@@ -78,24 +78,6 @@ export default [
     action: 'development',
     subject: 'development',
   },
-  {
-    title: 'Source Control',
-    icon: { icon: 'tabler-brand-gitlab' },
-    href: "https://git.bunkerbravointeractive.com",
-    target: "_blank",
-
-    action: 'development',
-    subject: 'source-control'
-  },
-  {
-    title: 'Error Tracking',
-    icon: { icon: 'tabler-brand-sentry' },
-    href: "https://sentry.bunkerbravointeractive.com",
-    target: "_blank",
-
-    action: 'development',
-    subject: 'error-tracking'
-  },
   { 
     heading: 'Panel Administration',
     action: 'administrate',

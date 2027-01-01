@@ -10,7 +10,7 @@ class UserLookupTest extends TestCase
     {
         $this->makeRole('Owner', 100, ['administrate:manage-panel']);
         $moderator = $this->makeUser('moderator');
-        // the Guardsman id of the moderator is also the ROBLOX id of the owner
+        // the Sentinel id of the moderator is also the ROBLOX id of the owner
         $this->makeUser('owner', ['Owner'], ['roblox_id' => (string) $moderator->id]);
         $this->makeUser((string) $moderator->id, ['Owner']);
 
