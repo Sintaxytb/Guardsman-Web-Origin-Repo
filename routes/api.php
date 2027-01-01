@@ -66,6 +66,7 @@ Route::middleware([EnsureGameAPIHasAuthorization::class])->group(function () {
     Route::get('game/{id}/player/{identifier}', [GameAPIController::class, 'getPlayer']);
     Route::post('game/{id}/player/{identifier}', [GameAPIController::class, 'createPlayer']);
     Route::post('game/{id}/player/{identifier}/punishment', [GameAPIController::class, 'punishUser']);
+    Route::delete('game/{id}/player/{identifier}/punishment/{punishmentId}', [GameAPIController::class, 'liftPunishment']);
     Route::post('game/{id}/player/{identifier}/hash', [GameAPIController::class, 'submitHash']);
     Route::patch('game/{id}', [GameAPIController::class, 'updateServer']);
     Route::delete('game/{id}', [GameAPIController::class, 'deleteServer']);

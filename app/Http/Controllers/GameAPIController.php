@@ -277,11 +277,22 @@ class GameAPIController extends Controller
 
         $body = json_decode($request->getContent());
         $players = $body->players ?? [];
+        $users = [];
 
         foreach ($players as $player) {
             $userData = app('App\Http\Controllers\StoredUsersController')->getUserByRobloxId($player->roblox_id);
 
             // players join before the game has registered them
+            if (isset($userData->id)) {
+                $users[] = [
+                    "id" => $userData->id,
+                    "roblox_id" => $userData->roblox_id,
+                    "position" => $userData->position,
+                    "permissions" => (object) $userData->permissions,
+                    "punishments" => array_values(array_filter($userData->punishments, fn ($punishment) => $punishment->active == 1))
+                ];
+            }
+
             foreach ($userData->punishments ?? [] as $punishment) {
                 if ($punishment->active == 1) {
                     RobloxMessaging::publish([
@@ -302,8 +313,10 @@ class GameAPIController extends Controller
             $jobId
         ]);
 
+        // what changed since these players joined, for games without Open Cloud messages
         return response([
-            "success" => true
+            "success" => true,
+            "users" => $users
         ]);
     }
 
@@ -396,6 +409,52 @@ class GameAPIController extends Controller
         );
     }
 
+    public function liftPunishment(Request $request, String $jobId, String $identifier, String $punishmentId)
+    {
+        $serverToken = $request->header("X-GUARDSMAN-SERVER-TOKEN");
+
+        $serverData = DB::select("SELECT * FROM `servers` WHERE `job_id`=? LIMIT 1;", [$jobId]);
+
+        if (!isset($serverData[0])) {
+            return response([
+                "success" => false,
+                "message" => "ENOSERVER"
+            ], 404);
+        }
+
+        if ($serverData[0]->token != $serverToken) {
+            return response([
+                "success" => false,
+                "message" => "EBADTOKEN"
+            ], 401);
+        }
+
+        $moderator = $request->input("moderator");
+
+        if (empty($moderator)) {
+            return response([
+                "success" => false,
+                "status" => "EBADFIELDS"
+            ], 400);
+        }
+
+        $punishment = DB::table("punishments")->where(["id" => $punishmentId, "user" => $identifier])->first();
+
+        if (!$punishment) {
+            return response([
+                "success" => false,
+                "status" => "ENOTFOUND"
+            ], 404);
+        }
+
+        DB::table("punishments")->where(["id" => $punishmentId, "user" => $identifier])->update(["active" => 0]);
+        AuditLogController::submitLog($moderator, "USER_$punishment->action" . "_REMOVE", "USER::$moderator removed a $punishment->action from USER::$identifier.");
+
+        return response([
+            "success" => true
+        ]);
+    }
+
     public function messageServer(Request $request, String $jobId, String $topic)
     {
         $authUser = $request->user();
@@ -411,6 +470,24 @@ class GameAPIController extends Controller
 
     public function exploitLog(Request $request, String $jobId)
     {
+        $serverToken = $request->header("X-GUARDSMAN-SERVER-TOKEN");
+
+        $serverData = DB::select("SELECT * FROM `servers` WHERE `job_id`=? LIMIT 1;", [$jobId]);
+
+        if (!isset($serverData[0])) {
+            return response([
+                "success" => false,
+                "message" => "ENOSERVER"
+            ], 404);
+        }
+
+        if ($serverData[0]->token != $serverToken) {
+            return response([
+                "success" => false,
+                "message" => "EBADTOKEN"
+            ], 401);
+        }
+
         $username =  $request->input("username");
         $userId =  $request->input("user_id");
         $code =  $request->input("code");
