@@ -4,15 +4,15 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\EnsureGameAPIHasAuthorization;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class GameApiTest extends TestCase
 {
-    /** @testWith [null]
-     *            [""]
-     *            ["12"]
-     *            ["%"]
-     */
+    #[TestWith([null])]
+    #[TestWith([''])]
+    #[TestWith(['12'])]
+    #[TestWith(['%'])]
     public function test_only_a_whitelisted_place_can_connect(?string $placeId): void
     {
         DB::table('groups')->insert(['group_name' => 'Group', 'group_id' => 1, 'games' => '[123, {"place_id": 456}]']);

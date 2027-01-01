@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class PunishmentTest extends TestCase
@@ -37,9 +38,8 @@ class PunishmentTest extends TestCase
         $this->assertDatabaseEmpty('punishments');
     }
 
-    /** @testWith [null]
-     *            [0]
-     */
+    #[TestWith([null])]
+    #[TestWith([0])]
     public function test_the_discord_bot_can_add_a_permanent_punishment(?int $expires): void
     {
         $this->postJson("/api/discord/user/{$this->player->id}/punishment", [
